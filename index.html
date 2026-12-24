@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phonics Learning｜自然發音單次學習 V1.0</title>
+<style>
+:root{--ink:#243047;--muted:#68758b;--paper:#f5f7fc;--card:#fff;--line:#e4e9f2;--blue:#4668d8;--blue2:#edf1ff;--gold:#f4bd4f;--green:#25865d;--red:#c65353;--shadow:0 12px 34px rgba(34,53,91,.08)}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#eef2ff 0,#f8f9fd 310px,var(--paper) 100%);color:var(--ink);font-family:Arial,"Microsoft JhengHei",sans-serif;min-height:100vh}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #f0b93f;outline-offset:2px}.app{max-width:1080px;margin:auto;padding:22px 18px 50px}.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}.brand{display:flex;align-items:center;gap:12px}.logo{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,#536fe1,#8c9df2);display:grid;place-items:center;color:white;font-size:25px;box-shadow:var(--shadow)}h1{font-size:20px;margin:0}.subtitle{font-size:12px;color:var(--muted);margin-top:4px}.stats{display:flex;gap:8px;flex-wrap:wrap}.pill{background:#fff;border:1px solid var(--line);border-radius:99px;padding:9px 13px;font-size:13px;font-weight:700}.hero{background:linear-gradient(115deg,#405fce,#7588e8);border-radius:25px;padding:26px;color:#fff;display:grid;grid-template-columns:1.5fr 1fr;gap:20px;box-shadow:var(--shadow);overflow:hidden}.hero h2{font-size:27px;margin:0 0 8px}.hero p{line-height:1.65;color:#edf0ff;margin:0 0 17px}.hero-art{display:grid;place-items:center;font-size:90px;opacity:.95}.primary,.secondary,.quiet,.choice,.tile{border:0;border-radius:13px;padding:12px 16px;font-weight:700}.primary{background:var(--gold);color:#3e3522}.secondary{background:var(--blue);color:white}.quiet{background:#f0f3fa;color:var(--ink);border:1px solid var(--line)}.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:27px 2px 13px}.section-head h3{margin:0;font-size:18px}.section-head span{font-size:12px;color:var(--muted)}.modules{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.module{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:left;box-shadow:0 5px 18px rgba(35,52,88,.04);min-height:142px;color:var(--ink)}.module:hover:not(:disabled){transform:translateY(-2px);border-color:#b9c5f5}.module:disabled{opacity:.55;cursor:not-allowed;filter:grayscale(.25)}.module .num{font-size:11px;color:var(--blue);font-weight:800;letter-spacing:.06em}.module strong{display:block;margin:8px 0 5px;font-size:15px}.module small{color:var(--muted);line-height:1.45;display:block}.module .state{display:inline-block;margin-top:12px;font-size:11px;color:var(--green);font-weight:700}.panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow);margin-top:18px}.hidden{display:none!important}.crumb{font-size:12px;color:var(--muted);margin-bottom:14px}.lesson-top{display:flex;justify-content:space-between;align-items:start;gap:12px}.lesson-top h2{margin:0 0 5px;font-size:23px}.lesson-top p{margin:0;color:var(--muted);font-size:13px}.progress{height:8px;background:#edf0f7;border-radius:99px;overflow:hidden;margin:17px 0}.progress>div{height:100%;background:linear-gradient(90deg,#5c75df,#8ba0f6);width:0;transition:width .2s}.mentor{display:flex;gap:13px;align-items:center;background:#f1f4ff;border-radius:16px;padding:14px;margin:16px 0}.avatar{width:48px;height:48px;border-radius:15px;background:#fff;display:grid;place-items:center;font-size:27px;flex:none}.mentor strong{display:block;margin-bottom:4px}.mentor p{margin:0;font-size:13px;color:#58647c;line-height:1.55}.question{font-size:20px;line-height:1.45;font-weight:800;margin:12px 0 5px}.instruction{font-size:13px;color:var(--muted);margin-bottom:10px}.audio-row{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:12px 0}.audio-note{font-size:12px;color:var(--muted)}.audio-banner{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:10px 14px;font-size:13px;margin:10px 0;line-height:1.5}.audio-banner.ok{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}.choices{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.choice{background:#f7f8fc;border:1px solid var(--line);color:var(--ink);min-height:54px;font-size:18px}.choice:hover{border-color:#9aaaf0;background:var(--blue2)}.choice.correct{background:#e7f6ee;border-color:#8bc9a8}.choice.wrong{background:#fff0f0;border-color:#e3a2a2}.tile-row{display:flex;gap:8px;flex-wrap:wrap;min-height:48px;margin:12px 0}.tile{background:#eef1ff;color:#314ba9;min-width:48px;min-height:48px;font-size:20px}.tile:disabled{opacity:.45;cursor:default}.answer-box{border:2px dashed #c9d1e4;border-radius:13px;min-height:58px;padding:8px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}.feedback{padding:13px 15px;border-radius:13px;margin-top:15px;font-size:14px;line-height:1.55}.feedback.good{background:#eaf7ef;color:#246342}.feedback.bad{background:#fff2e7;color:#81512b}.actions{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}.footer-note{font-size:11px;color:var(--muted);line-height:1.6;margin-top:20px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#26334d;color:white;padding:11px 16px;border-radius:12px;box-shadow:var(--shadow);font-size:13px;z-index:5}.complete{text-align:center;padding:25px 10px}.complete .medal{font-size:62px}.complete h2{margin:8px 0}.complete p{color:var(--muted)}.summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:520px;margin:18px auto;text-align:left}.summary-card{background:#f7f9ff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}.summary-card span{display:block;font-size:12px;color:var(--muted)}.summary-card strong{display:block;font-size:18px;margin-top:4px;color:var(--ink)}.small{font-size:12px;color:var(--muted)}.picture-stage{display:flex;align-items:center;justify-content:center;gap:18px;background:#f6f8ff;border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0}.picture-emoji{font-size:76px;line-height:1}.picture-caption{font-size:13px;color:var(--muted);text-align:center}.picture-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.picture-choice{background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px;min-height:118px;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}.picture-choice .pic{font-size:42px}.picture-choice .word{font-size:15px;font-weight:800}.picture-choice:hover{border-color:#9aaaf0;background:var(--blue2)}.picture-choice.wrong{border-color:#e3a2a2;background:#fff0f0}.picture-choice:disabled{opacity:.7}.attempt-note{font-size:12px;color:var(--muted);margin-top:8px}.live-counters{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}.hint-line{font-size:13px;color:#59657c;margin-top:8px}
+@media(max-width:760px){.modules{grid-template-columns:repeat(2,1fr)}.hero{grid-template-columns:1fr}.hero-art{display:none}.hero h2{font-size:23px}.top{align-items:flex-start;flex-direction:column}.stats{width:100%}}
+@media(max-width:420px){.app{padding:14px 12px 35px}.modules{gap:8px}.module{padding:12px;min-height:150px}.panel{padding:16px}.choices{grid-template-columns:1fr}.summary-grid{grid-template-columns:1fr}.question{font-size:18px}}
+</style></head>
+<body><main class="app">
+<header class="top"><div class="brand"><div class="logo">🔤</div><div><h1>Phonics Learning</h1><div class="subtitle">自然發音練習｜每次 10 題，循序完成 8 課</div></div></div><div class="stats"><div class="pill">⭐ XP：<span id="xp">0</span></div><div class="pill">🏅 完成課程：<span id="completed">0</span>/8</div><button class="quiet" id="exportBtn">備份進度</button><button class="quiet" id="importBtn">還原進度</button><input id="importFile" type="file" accept="application/json" class="hidden"></div></header>
+<section id="home"><div class="hero"><div><h2>每天練習一小段，穩穩學會自然發音</h2><p>每次完成 10 題。同一課累積完成 5 次，並練習過所有題型，就能進入下一課。</p><button class="primary" id="startBtn">繼續上次課程　→</button></div><div class="hero-art">🔤📘</div></div><div class="panel" id="lastLearningPanel" style="margin-top:16px"><strong>上次學習紀錄</strong><p id="lastLearningText" class="small">目前還沒有完成的學習紀錄。</p></div><div class="section-head"><h3>八個學習單元</h3><span>依序完成，每課 5 次、每次 10 題</span></div><div class="modules" id="moduleGrid"></div><p class="footer-note">V1.0：每課 50 題分為 5 次練習，每次 10 題；完成該課 5 次並涵蓋所有題型後，才能解鎖下一課。語音播放使用裝置／瀏覽器內建語音功能，實際發音效果可能因作業系統與 Edge 語音套件而異；學習進度僅保存在目前瀏覽器。</p></section>
+<section id="lesson" class="panel hidden"><div class="crumb"><button class="quiet" id="homeBtn">← 回課程地圖</button>　/　<span id="crumbName"></span></div><div class="lesson-top"><div><h2 id="lessonTitle"></h2><p id="lessonSub"></p><div class="live-counters" id="liveCounters"></div></div><div class="pill" id="stepPill">1 / 1</div></div><div class="progress"><div id="progressBar"></div></div><div class="mentor"><div class="avatar">🦊</div><div><strong>Milo｜森林發音導師</strong><p id="mentorText">Let's listen and learn together!</p></div></div><div id="activity"></div><div id="feedback" class="hidden"></div><div class="actions"><button class="quiet" id="hintBtn">💡 導師提示</button><button class="secondary hidden" id="nextBtn">下一題 →</button></div></section>
+<section id="finish" class="panel hidden"><div class="complete"><div class="medal">🏆</div><h2>Adventure complete!</h2><p id="finishText"></p><div id="finishSummary" class="summary-grid"></div><p id="finishReward"></p><button class="primary" id="finishHome">返回課程地圖</button></div></section>
+<footer class="footer-note" style="text-align:center;padding:0 18px 24px">Phonics Learning V1.0｜單次 10 題・每課 5 次・共 8 課</footer></main><div id="toast" class="toast hidden" role="status"></div>
+<script>
+const VOWEL_OPTIONS = ['A','E','I','O','U'];
+const CONSONANT_OPTIONS = 'BCDFGHJKLMNPQRSTVWXYZ'.split('');
+function shuffledCopy(list){const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function scrambleLetters(word){const original=word.toUpperCase().split('');let mixed=shuffledCopy(original);if(original.length>1&&mixed.join('')===original.join(''))mixed=shuffledCopy(original.slice(1).concat(original[0]));return mixed;}
+function makeOptions(correct, pool, count=4){const others=shuffledCopy([...new Set(pool.filter(x=>x!==correct))]).slice(0,count-1);return shuffledCopy([correct,...others]);}
+
+// 基礎概念題（每課固定 2 題，確保基礎概念題型一致，且不擠壓後方單字題庫配額）
+const modules=[
+{id:'PA-PH-001',title:'Letters, Phonemes & Graphemes',zh:'字母、音素與字素',desc:'認識字母、聲音與拼寫符號的不同。',mentor:'A letter is what we see. A phoneme is a sound we hear!',questions:[
+{type:'choice',q:'Which word has 3 letters but 4 phonemes?',instruction:'選出字母數與音素數不同的單字。',options:['CAT','SHIP','BOX','FISH'],answer:'BOX',hint:'想想 X 在字尾通常包含哪兩個聲音。',explain:'BOX 有 B、O、X 三個字母；X 在這個字中常代表 /k/ + /s/，所以有四個音素。'},
+{type:'choice',q:'How many phonemes are in SHIP?',instruction:'注意 SH 兩個字母共同代表一個聲音。',options:['2','3','4','5'],answer:'3',hint:'SHIP 的 SH 是一個音素，再加上 /ɪ/ 和 /p/。',explain:'SHIP 有 /ʃ/、/ɪ/、/p/ 三個音素。'}]},
+{id:'PA-PH-002',title:'Short Vowels',zh:'短母音',desc:'辨識 A、E、I、O、U 常見短母音。',mentor:'Listen to the middle sound. Short vowels are important clues!',questions:[
+{type:'pictureChoice',q:'Listen and choose the picture.',instruction:'先聽單字，再選出相符的圖片。',say:'cat',options:[{value:'cat',label:'cat',pic:'🐈'},{value:'pet',label:'pet',pic:'🐾'},{value:'sit',label:'sit',pic:'🪑'},{value:'cup',label:'cup',pic:'🥤'}],answer:'cat',hint:'再聽一次開頭和結尾的聲音。',hint2:'再聽一次，留意整個單字的聲音。',explain:'你聽到的是 cat。中間母音是短 A /æ/。'},
+{type:'choice',q:'Which word has the short I sound /ɪ/?',instruction:'選出中間母音為 /ɪ/ 的單字。',options:['bed','fish','hot','sun'],answer:'fish',hint:'比較每個選項的中間母音聲音。',explain:'FISH 的母音是 /ɪ/，屬於短 I。'}]},
+{id:'PA-PH-003',title:'Phoneme Blending',zh:'音素合音',desc:'把聽到的個別聲音合成單字。',mentor:'Put the sounds together. Slow first, then smooth!',questions:[
+{type:'listen',q:'Listen to the sounds: /m/ /ă/ /p/. Which word?',instruction:'播放完整單字，聽聽聲音合起來是什麼。',say:'map',options:['map','mat','man','mop'],answer:'map',hint:'第一個聲音是 /m/，最後一個聲音是 /p/。',explain:'/m/ + /æ/ + /p/ 合起來是 MAP。'},
+{type:'choice',q:'Blend these sounds: /s/ /ĭ/ /t/.',instruction:'將三個音素合起來。',options:['sat','sit','set','sun'],answer:'sit',hint:'中間是短 I /ɪ/。',explain:'/s/ + /ɪ/ + /t/ 合起來是 SIT。'}]},
+{id:'PA-PH-004',title:'Phoneme Segmenting',zh:'音素拆音',desc:'聽單字並找出其中有幾個音素。',mentor:'Break a word into the sounds you can hear!',questions:[
+{type:'choice',q:'How many phonemes are in MAP?',instruction:'選出 MAP 的音素數量。',options:['2','3','4','5'],answer:'3',hint:'慢慢聽：/m/、母音、/p/。',explain:'MAP 包含 /m/、/æ/、/p/，共三個音素。'},
+{type:'choice',q:'How many phonemes are in FISH?',instruction:'注意 SH 是兩個字母，但代表一個音素。',options:['2','3','4','5'],answer:'3',hint:'把 F、I、SH 對應的聲音分開想。',explain:'FISH 有 /f/、/ɪ/、/ʃ/ 三個音素。'}]},
+{id:'PA-PH-005',title:'Phoneme–Grapheme Encoding',zh:'音素與拼寫連結',desc:'把聽到的聲音連結到代表它的字母。',mentor:'Sounds and letters work together. Let’s build a word!',questions:[
+{type:'pictureBuild',q:'Look at the picture. Listen, then build the word.',instruction:'看圖並聽聲音，使用下方字母拼出單字。',picture:'🗺️',pictureLabel:'地圖',say:'map',letters:['P','M','A'],answer:'MAP',hint:'先想想單字開頭的聲音。',hint2:'聽第一個音，再找出代表它的字母。',hint3:'這個字有三個音：開頭音、短母音、結尾音。',explain:'很好！你把聽到的三個音依序寫成 MAP。'},
+{type:'pictureBuild',q:'Look at the picture. Listen, then build the word.',instruction:'看圖並聽聲音，使用下方字母拼出單字。',picture:'☀️',pictureLabel:'太陽',say:'sun',letters:['N','S','U'],answer:'SUN',hint:'先想想單字開頭的聲音。',hint2:'聽第一個音，再找出代表它的字母。',hint3:'這個字有三個音：開頭音、短母音、結尾音。',explain:'很好！你把聽到的三個音依序寫成 SUN。'}]},
+{id:'PA-PH-006',title:'CVC Decoding',zh:'CVC 單字拼讀',desc:'練習子音－母音－子音的短單字。',mentor:'A CVC word has a consonant, a vowel, and a consonant. Let’s read!',questions:[
+{type:'choice',q:'Which word follows the CVC pattern?',instruction:'找出子音－母音－子音的單字。',options:['cat','ship','tree','cake'],answer:'cat',hint:'選擇三個字母、依序為子音母音子音的單字。',explain:'CAT 是 CVC：C=/k/、V=/æ/、C=/t/。'},
+{type:'choice',q:'Choose the CVC word with a short O sound.',instruction:'選出短 O 的 CVC 單字。',options:['hope','dog','boat','seed'],answer:'dog',hint:'先確認單字是否有三個字母，再聽中間的母音。',explain:'DOG 是 CVC 單字，中間母音是短 O。'}]},
+{id:'PA-PH-007',title:'Mixed Vowel Mastery',zh:'短母音混合練習',desc:'比較短母音並辨識單字中的母音。',mentor:'The middle vowel can change a word. Listen carefully!',questions:[
+{type:'choice',q:'Which word has the short E sound /ɛ/?',instruction:'選出短 E 的單字。',options:['bed','bad','bid','bud'],answer:'bed',hint:'比較選項中間的母音聲音，不要只看字母外形。',explain:'BED 的母音是 /ɛ/，屬於短 E。'},
+{type:'choice',q:'Which word has the short U sound /ʌ/?',instruction:'選出短 U 的單字。',options:['sit','sun','set','sat'],answer:'sun',hint:'留意母音發音時嘴巴的開合與舌頭位置。',explain:'SUN 的母音是 /ʌ/，屬於短 U。'}]},
+{id:'PA-PH-008',title:'Consonants Basics',zh:'子音基礎',desc:'認識常見子音及其發音方式。',mentor:'Consonants help shape words. Make each sound clearly!',questions:[
+{type:'choice',q:'Which letter represents a sound made by continuous airflow?',instruction:'想想哪個子音可以持續發聲，而不是短暫阻斷氣流。',options:['F','B','D','G'],answer:'F',hint:'/f/ 可以持續送氣；/b/、/d/、/g/ 是短暫阻斷後放開。',explain:'F 常代表 /f/，發音時氣流可以持續通過唇齒。'},
+{type:'choice',q:'Which letter represents a stop consonant sound?',instruction:'選出發音時氣流會先短暫阻斷，再突然放開的子音。',options:['S','F','B','H'],answer:'B',hint:'/b/ 發音時雙唇先閉合，再放開。',explain:'B 常代表 /b/，屬於雙唇塞音。'}]}
+];
+
+// V0.9 題庫設計：
+// 每課保留 2 題基礎核心題 + 8 個目標單字 × 6 種差異化題型（48 題） = 精準 50 題。
+// 完全消除 array.slice(0, 50) 截斷，確保每個單字均完整出現且題型分布完全可預期。
+const BANK_DATA = {
+'PA-PH-001': [
+ ['cat','🐈','貓',3,'C'],['ship','🚢','船',3,'S'],['box','📦','盒子',4,'B'],['fish','🐟','魚',3,'F'],['chat','💬','聊天',3,'C'],['king','👑','國王',3,'K'],['stop','🛑','停止',4,'S'],['flag','🚩','旗子',4,'F']
+],
+'PA-PH-002': [
+ ['cat','🐈','貓','A'],['map','🗺️','地圖','A'],['bed','🛏️','床','E'],['hen','🐔','母雞','E'],['sit','🪑','坐下','I'],['pig','🐷','豬','I'],['dog','🐶','狗','O'],['sun','☀️','太陽','U']
+],
+'PA-PH-003': [
+ ['map','🗺️','地圖','M'],['sit','🪑','坐下','S'],['sun','☀️','太陽','S'],['cat','🐈','貓','C'],['dog','🐶','狗','D'],['pen','🖊️','筆','P'],['fish','🐟','魚','F'],['bus','🚌','公車','B']
+],
+'PA-PH-004': [
+ ['map','🗺️','地圖',3],['sit','🪑','坐下',3],['dog','🐶','狗',3],['fish','🐟','魚',3],['ship','🚢','船',3],['box','📦','盒子',4],['stop','🛑','停止',4],['flag','🚩','旗子',4]
+],
+'PA-PH-005': [
+ ['map','🗺️','地圖','M'],['sun','☀️','太陽','S'],['dog','🐶','狗','D'],['cat','🐈','貓','C'],['pen','🖊️','筆','P'],['fish','🐟','魚','F'],['bed','🛏️','床','B'],['hat','🎩','帽子','H']
+],
+'PA-PH-006': [
+ ['cat','🐈','貓','A'],['map','🗺️','地圖','A'],['pen','🖊️','筆','E'],['sit','🪑','坐下','I'],['dog','🐶','狗','O'],['cup','🥤','杯子','U'],['bed','🛏️','床','E'],['pig','🐷','豬','I']
+],
+'PA-PH-007': [
+ ['cat','🐈','貓','A'],['bed','🛏️','床','E'],['pig','🐷','豬','I'],['dog','🐶','狗','O'],['sun','☀️','太陽','U'],['map','🗺️','地圖','A'],['hen','🐔','母雞','E'],['cup','🥤','杯子','U']
+],
+'PA-PH-008': [
+ ['bat','🦇','蝙蝠','B'],['fan','🪭','扇子','F'],['moon','🌙','月亮','M'],['dog','🐶','狗','D'],['goat','🐐','山羊','G'],['hat','🎩','帽子','H'],['sun','☀️','太陽','S'],['van','🚐','廂型車','V']
+]
+};
+
+// 第 008 課首音遷移（Initial Sound Transfer）專屬配對庫
+const INITIAL_TRANSFER_MAP = {
+  bat:  { transfer: 'bus',  distractors: ['fan', 'dog', 'sun'] },
+  fan:  { transfer: 'fish', distractors: ['bat', 'moon', 'hat'] },
+  moon: { transfer: 'map',  distractors: ['goat', 'van', 'dog'] },
+  dog:  { transfer: 'duck', distractors: ['sun', 'bat', 'fan'] },
+  goat: { transfer: 'gift', distractors: ['hat', 'moon', 'van'] },
+  hat:  { transfer: 'hen',  distractors: ['dog', 'sun', 'bat'] },
+  sun:  { transfer: 'sock', distractors: ['fan', 'goat', 'moon'] },
+  van:  { transfer: 'vet',  distractors: ['hat', 'dog', 'sun'] }
+};
+
+// 結尾音對照：答案是代表最後一個音素的字母／字母組合，不可直接取單字最後一個字元。
+// BOX 的 /ks/ 是兩個音素，沒有單一字母能只代表最後的 /s/；此字改用首音題，不出結尾音題。
+const ENDING_GRAPHEME = {
+  cat:'T', ship:'SH', box:null, fish:'SH', chat:'T', king:'NG', stop:'P', flag:'G',
+  map:'P', sit:'T', sun:'N', dog:'G', pen:'N', bus:'S',
+  bed:'D', hen:'N', pig:'G', cup:'P', hat:'T', bat:'T', fan:'N', moon:'N', goat:'T', van:'N'
+};
+const ENDING_OPTIONS = [...CONSONANT_OPTIONS, 'SH', 'NG'];
+function makeEndingQuestion(word, title='final sound') {
+  const grapheme = ENDING_GRAPHEME[word];
+  if (!grapheme) return null;
+  return {
+    type:'listenEnding',
+    q:'Listen carefully. Which letter or letter team represents the final sound?',
+    instruction:'先播放單字聲音，不顯示拼字；聽出最後一個音素，再選出代表它的字母或字母組合。',
+    say:word,
+    options:makeOptions(grapheme, ENDING_OPTIONS),
+    answer:grapheme,
+    hint:'再聽一次，注意單字最後收尾的聲音。',
+    hint2:'有些聲音會由兩個字母共同表示，例如 SH 或 NG。',
+    explain:`${word.toUpperCase()} 的最後一個音素由 ${grapheme} 表示。`
+  };
+}
+
+function addQuestion(module, q){
+  q.questionId = module.id + '-Q' + String(module.questions.length + 1).padStart(3, '0');
+  module.questions.push(q);
+}
+
+function expandAllBanks(){
+  modules.forEach(m => {
+    m.questions.forEach((q, idx) => {
+      q.questionId = m.id + '-Q' + String(idx + 1).padStart(3, '0');
+    });
+
+    const rows = BANK_DATA[m.id] || [];
+    const words = rows.map(r => r[0]);
+
+    rows.forEach((r) => {
+      const [word, pic, meaning, feature] = r;
+      const distractors = makeOptions(word, words);
+
+      // 題型 A：Audio-First 單字聽辨（listen）
+      addQuestion(m, {
+        type: 'listen',
+        q: 'Listen carefully. Which word do you hear?',
+        instruction: '先播放聲音，再選出你聽到的單字。',
+        say: word,
+        options: distractors,
+        answer: word,
+        hint: '再聽一次，注意單字開頭和結尾的聲音。',
+        hint2: '慢慢聽完整個單字，不要急著選。',
+        explain: `你聽到的單字是 ${word.toUpperCase()}。`
+      });
+
+      // 題型 B：Audio-First 圖片辨識（pictureChoice）
+      const picOptions = makeOptions(word, words).map(w => {
+        const x = rows.find(z => z[0] === w);
+        return { value: w, label: w, pic: x[1] };
+      });
+      addQuestion(m, {
+        type: 'pictureChoice',
+        q: 'Listen and choose the matching picture.',
+        instruction: '先聽英文單字，再選出代表它的圖片。',
+        say: word,
+        options: picOptions,
+        answer: word,
+        hint: '再播放一次，想想這個單字代表什麼。',
+        hint2: '再聽一次，留意整個單字的聲音。',
+        explain: `這張圖片代表「${meaning}」，英文是 ${word.toUpperCase()}。`
+      });
+
+      // 題型 C：看圖聽音拼字（pictureBuild）
+      addQuestion(m, {
+        type: 'pictureBuild',
+        q: 'Look at the picture. Listen, then build the word.',
+        instruction: '看圖片、聽單字，再把字母排成正確順序。',
+        picture: pic,
+        pictureLabel: meaning,
+        say: word,
+        letters: scrambleLetters(word),
+        answer: word.toUpperCase(),
+        hint: '先找出單字的第一個聲音。',
+        hint2: '再聽中間和最後的聲音。',
+        hint3: '檢查每個字母是否都用到，而且順序正確。',
+        explain: `很好！${meaning} 的英文拼字是 ${word.toUpperCase()}。`
+      });
+
+      // 題型 D：課程核心目標題
+      let qD;
+      if (m.id === 'PA-PH-001') {
+        qD = {
+          type: 'choice',
+          q: `How many phonemes are in ${word.toUpperCase()}?`,
+          instruction: '想想這個單字實際聽得到幾個聲音。',
+          options: makeOptions(String(feature), ['2', '3', '4', '5']),
+          answer: String(feature),
+          hint: '慢慢說出單字，數一數每個獨立的聲音。',
+          explain: `${word.toUpperCase()} 有 ${feature} 個音素。`
+        };
+      } else if (['PA-PH-002', 'PA-PH-006', 'PA-PH-007'].includes(m.id)) {
+        qD = {
+          type: 'listenVowel',
+          q: 'Listen carefully. Which vowel letter do you hear in the middle?',
+          instruction: '先播放單字聲音，不顯示拼字；聽出中間母音後再選字母。',
+          say: word,
+          options: VOWEL_OPTIONS.slice(),
+          answer: feature,
+          hint: '再聽一次整個單字，注意中間那個聲音。',
+          hint2: '把單字慢慢分成開頭、中間、結尾三個聲音。',
+          explain: `你聽到的單字中間母音字母是 ${feature}。`
+        };
+      } else if (m.id === 'PA-PH-003') {
+        const blendCues = {
+          map: '/m/ · /æ/ · /p/',
+          sit: '/s/ · /ɪ/ · /t/',
+          sun: '/s/ · /ʌ/ · /n/',
+          cat: '/k/ · /æ/ · /t/',
+          dog: '/d/ · /ɑ/ · /ɡ/',
+          pen: '/p/ · /ɛ/ · /n/',
+          fish: '/f/ · /ɪ/ · /ʃ/',
+          bus: '/b/ · /ʌ/ · /s/'
+        };
+        qD = {
+          type: 'choice',
+          q: `Blend these sounds: ${blendCues[word]}. Which word?`,
+          instruction: '把每個聲音慢慢連起來，選出合成的單字。',
+          options: distractors,
+          answer: word,
+          hint: '先連起第一個和中間的聲音，再加上最後的聲音。',
+          hint2: '試著把聲音連續念快一點。',
+          explain: `把這些聲音合起來就是 ${word.toUpperCase()}。`
+        };
+      } else if (m.id === 'PA-PH-004') {
+        qD = {
+          type: 'choice',
+          q: `How many separate sounds can you hear in ${word.toUpperCase()}?`,
+          instruction: '把單字拆成一個一個聲音，再選數量。',
+          options: makeOptions(String(feature), ['2', '3', '4', '5']),
+          answer: String(feature),
+          hint: '不要只數字母；注意兩個字母有時會合起來代表一個聲音。',
+          explain: `${word.toUpperCase()} 有 ${feature} 個獨立音素。`
+        };
+      } else if (m.id === 'PA-PH-005' || m.id === 'PA-PH-008') {
+        qD = {
+          type: 'listenInitial',
+          q: 'Listen carefully. Which letter represents the first sound?',
+          instruction: '先播放單字聲音，不顯示單字拼字；聽出第一個聲音後再選字母。',
+          say: word,
+          options: makeOptions(word[0].toUpperCase(), CONSONANT_OPTIONS),
+          answer: word[0].toUpperCase(),
+          hint: '再聽一次，注意一開始的聲音。',
+          hint2: '把注意力放在第一個發出的音，不要猜單字拼法。',
+          explain: `你聽到的單字開頭音由字母 ${word[0].toUpperCase()} 表示。`
+        };
+      }
+      addQuestion(m, qD);
+
+      // 題型 E：課程延伸辨識題
+      let qE;
+      if (m.id === 'PA-PH-001' || m.id === 'PA-PH-004') {
+        qE = {
+          type: 'choice',
+          q: `How many letters can you see in ${word.toUpperCase()}?`,
+          instruction: '這次數一數看得到的字母，不是聲音。',
+          options: makeOptions(String(word.length), ['2', '3', '4', '5']),
+          answer: String(word.length),
+          hint: '一個一個看字母，不要把兩個字母合成一個。',
+          explain: `${word.toUpperCase()} 有 ${word.length} 個字母。`
+        };
+      } else if (['PA-PH-002', 'PA-PH-005', 'PA-PH-007'].includes(m.id)) {
+        qE = makeEndingQuestion(word);
+      } else if (m.id === 'PA-PH-003') {
+        qE = {
+          type: 'listenInitial',
+          q: 'Listen carefully. Which letter represents the first sound?',
+          instruction: '先播放單字聲音，不顯示單字拼字；聽出第一個聲音後再選字母。',
+          say: word,
+          options: makeOptions(feature, CONSONANT_OPTIONS),
+          answer: feature,
+          hint: '再聽一次，注意最先發出的聲音。',
+          hint2: '只聽聲音，不要依靠單字拼法。',
+          explain: `你聽到的單字開頭音由字母 ${feature} 表示。`
+        };
+      } else if (m.id === 'PA-PH-006') {
+        qE = {
+          type: 'choice',
+          q: `Which pattern does ${word.toUpperCase()} follow?`,
+          instruction: '觀察子音、母音、子音的排列。',
+          options: ['CVC', 'CVCC', 'CCVC', 'VCV'],
+          answer: 'CVC',
+          hint: '第一個和最後一個字母是子音，中間是母音。',
+          explain: `${word.toUpperCase()} 是 CVC：子音、母音、子音。`
+        };
+      } else if (m.id === 'PA-PH-008') {
+        // P0-1 核心修正：首音遷移題
+        const pair = INITIAL_TRANSFER_MAP[word];
+        qE = {
+          type: 'listenInitialTransfer',
+          q: 'Listen to the word. Which word begins with the SAME first sound?',
+          instruction: '先播放聲音（不顯示原單字），再選出開頭聲音相同的新單字。',
+          say: word,
+          options: shuffledCopy([pair.transfer, ...pair.distractors]),
+          answer: pair.transfer,
+          hint: '先專心聽播放單字的第一個聲音，不要急著看選項。',
+          hint2: `找找看哪個選項的開頭聲音和剛剛聽到的第一個音（/${feature.toLowerCase()}/）相同。`,
+          explain: `播放的單字開頭音是字母 ${feature} 的聲音，選項中 ${pair.transfer.toUpperCase()} 具有相同的首音。`
+        };
+      }
+      addQuestion(m, qE);
+
+      // 題型 F：確保每單字具備完整 6 題，達成 2 + 8×6 = 50 題零截斷
+      let qF;
+      if (['PA-PH-001', 'PA-PH-003', 'PA-PH-004', 'PA-PH-006', 'PA-PH-008'].includes(m.id)) {
+        qF = makeEndingQuestion(word);
+        if (!qF) {
+          const firstChar = word[0].toUpperCase();
+          qF = {
+            type:'listenInitial', q:'Listen carefully. Which letter represents the first sound?',
+            instruction:'先播放單字聲音，不顯示拼字；聽出第一個聲音後再選字母。',
+            say:word, options:makeOptions(firstChar, CONSONANT_OPTIONS), answer:firstChar,
+            hint:'這個單字的結尾由兩個聲音組成，改聽第一個聲音。',
+            hint2:'專心聽單字一開始的聲音。',
+            explain:`${word.toUpperCase()} 的第一個聲音由 ${firstChar} 表示。`
+          };
+        }
+      } else if (m.id === 'PA-PH-005') {
+        const vowelChar = (word.toUpperCase().match(/[AEIOU]/) || ['A'])[0];
+        qF = {
+          type: 'listenVowel',
+          q: 'Listen carefully. Which vowel letter represents the middle sound?',
+          instruction: '先播放單字聲音，不顯示單字拼字；聽出中間母音後再選字母。',
+          say: word,
+          options: VOWEL_OPTIONS.slice(),
+          answer: vowelChar,
+          hint: '再聽一次整個單字，把注意力放在中間母音。',
+          hint2: '聽聽看中間母音對應哪一個母音字母（A, E, I, O, U）。',
+          explain: `你聽到的單字中間母音由字母 ${vowelChar} 表示。`
+        };
+      } else {
+        const firstChar = word[0].toUpperCase();
+        qF = {
+          type: 'listenInitial',
+          q: 'Listen carefully. Which letter represents the first sound?',
+          instruction: '先播放單字聲音，不顯示單字拼字；聽出開頭聲音後再選字母。',
+          say: word,
+          options: makeOptions(firstChar, CONSONANT_OPTIONS),
+          answer: firstChar,
+          hint: '再聽一次，專心聽單字最前面的第一個聲音。',
+          hint2: '不要猜單字拼法，只聽開頭的第一個音。',
+          explain: `你聽到的單字開頭音由字母 ${firstChar} 表示。`
+        };
+      }
+      addQuestion(m, qF);
+    });
+
+    if (m.questions.length !== 50) {
+      console.error('Question bank count mismatch:', m.id, m.questions.length);
+    }
+  });
+}
+expandAllBanks();
+
+// P1-1 語音播放增強模組
+let cachedVoices = [];
+if ('speechSynthesis' in window) {
+  const loadVoices = () => {
+    try { cachedVoices = window.speechSynthesis.getVoices() || []; } catch (e) { cachedVoices = []; }
+  };
+  loadVoices();
+  if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+}
+
+let speakToken = 0;
+function speak(text, callbacks = {}) {
+  const { onStart, onEnd, onError } = callbacks;
+  if (!text || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+    if (onError) onError('目前瀏覽器不支援內建語音合成（Web Speech API）。');
+    return false;
+  }
+  try {
+    speakToken++;
+    const currentToken = speakToken;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(String(text));
+    utterance.lang = 'en-US';
+    utterance.rate = 0.82;
+    utterance.pitch = 1;
+    const voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
+    const englishVoice = voices.find(v => /^en-US$/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
+    if (englishVoice) utterance.voice = englishVoice;
+
+    let started = false;
+    let failed = false;
+    let ended = false;
+    const watchdog = setTimeout(() => {
+      if (currentToken !== speakToken || started || ended || failed) return;
+      failed = true;
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      if (onError) onError('語音引擎在期限內沒有開始播放。請檢查 Windows 音量、Edge 語音設定，或按「重新播放」。');
+    }, 5000);
+
+    utterance.onstart = () => {
+      if (currentToken !== speakToken || failed || ended) return;
+      started = true;
+      clearTimeout(watchdog);
+      if (onStart) onStart();
+    };
+    utterance.onend = () => {
+      if (currentToken !== speakToken || failed || ended) return;
+      ended = true;
+      clearTimeout(watchdog);
+      if (onEnd) onEnd();
+    };
+    utterance.onerror = (ev) => {
+      if (currentToken !== speakToken || failed || ended) return;
+      clearTimeout(watchdog);
+      if (ev && ev.error === 'canceled') return;
+      failed = true;
+      if (onError) onError(`語音播放失敗（${ev && ev.error ? ev.error : '未知錯誤'}）。請檢查裝置音效後按「重新播放」。`);
+    };
+
+    window.speechSynthesis.speak(utterance);
+    return true;
+  } catch (error) {
+    if (onError) onError('啟動語音功能時發生異常，請重新整理頁面或檢查瀏覽器設定。');
+    return false;
+  }
+}
+
+// LocalStorage 與舊版相容處理（支援 V0.8 schema 1.0 / 1.1 自動無痛升級至 1.2）
+const KEY = 'phonicsAdventureMvpV01';
+const COMPLETION_BONUS_XP = 20;
+
+function normalizeState(raw) {
+  const base = (raw && typeof raw === 'object') ? raw : {};
+  const validModuleIds = new Set(modules.map(m => m.id));
+  const completed = Array.isArray(base.completed)
+    ? [...new Set(base.completed.filter(id => validModuleIds.has(id)))]
+    : [];
+  const history = Array.isArray(base.history) ? base.history : [];
+  const legacyStats = (base.stats && typeof base.stats === 'object') ? base.stats : {};
+
+  const inferredCorrect = history.filter(h => h && h.correct === true).length;
+  const inferredAttempts = history.length;
+  // 舊版 history 每次提交都重複保存該題累積提示數；按題目取最大值，避免把同一提示重複加總。
+  const hintMaxByQuestion = new Map();
+  let anonymousHintTotal = 0;
+  history.forEach((h, index) => {
+    if (!h || typeof h.hintsUsed !== 'number') return;
+    const key = h.question_id ? `${h.module_id || ''}::${h.question_id}` : (typeof h.question_index === 'number' ? `${h.module_id || ''}::index-${h.question_index}` : `legacy-row-${index}`);
+    hintMaxByQuestion.set(key, Math.max(hintMaxByQuestion.get(key) || 0, h.hintsUsed));
+  });
+  const inferredHints = [...hintMaxByQuestion.values()].reduce((sum, value) => sum + value, anonymousHintTotal);
+
+  return {
+    xp: typeof base.xp === 'number' && !Number.isNaN(base.xp) ? base.xp : 0,
+    completed,
+    best: (base.best && typeof base.best === 'object') ? base.best : {},
+    history,
+    lastQuestionSets: (base.lastQuestionSets && typeof base.lastQuestionSets === 'object') ? base.lastQuestionSets : {},
+    lessonProgress: (base.lessonProgress && typeof base.lessonProgress === 'object') ? base.lessonProgress : {},
+    lastLearning: (base.lastLearning && typeof base.lastLearning === 'object') ? base.lastLearning : null,
+    activeSession: (base.activeSession && typeof base.activeSession === 'object') ? base.activeSession : null,
+    stats: {
+      totalAttempts: typeof legacyStats.totalAttempts === 'number' ? legacyStats.totalAttempts : inferredAttempts,
+      totalCorrect: typeof legacyStats.totalCorrect === 'number' ? legacyStats.totalCorrect : inferredCorrect,
+      correctAttempts: typeof legacyStats.correctAttempts === 'number' ? legacyStats.correctAttempts : inferredCorrect,
+      totalHintsUsed: typeof legacyStats.totalHintsUsed === 'number' ? legacyStats.totalHintsUsed : inferredHints,
+      totalCompletionBonusXp: typeof legacyStats.totalCompletionBonusXp === 'number' ? legacyStats.totalCompletionBonusXp : 0
+    }
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    return normalizeState(raw ? JSON.parse(raw) : null);
+  } catch (e) {
+    return normalizeState(null);
+  }
+}
+
+let state = loadState();
+let current = null;
+let qIndex = 0;
+let answered = false;
+let selected = [];
+let sessionQuestions = [];
+let restoreQuestionState = false;
+
+let questionAttempts = 0;
+let questionHintsUsed = 0;
+let sessionAttempts = 0;
+let sessionCorrectCount = 0;
+let sessionCorrectAttempts = 0;
+let sessionHintsUsed = 0;
+let sessionAnswerXp = 0;
+
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+    renderStats();
+  } catch (e) {
+    toast('無法保存：瀏覽器儲存空間可能不足。請先備份。');
+  }
+}
+
+function renderStats() {
+  document.getElementById('xp').textContent = state.xp;
+  const completedCount = modules.filter((m, i) => isLessonUnlocked(i) && (state.lessonProgress[m.id]?.sessionsCompleted || 0) >= 5).length;
+  document.getElementById('completed').textContent = completedCount;
+  const last = state.lastLearning;
+  const lastEl = document.getElementById('lastLearningText');
+  if (last && lastEl) {
+    const when = last.at ? new Date(last.at).toLocaleString('zh-TW') : '';
+    lastEl.textContent = `${last.lessonTitle || last.moduleId}｜第 ${last.sessionNumber || 1} 次練習｜答對 ${last.correct || 0}/10 題｜${when}`;
+  }
+}
+
+function updateLiveCounters() {
+  const el = document.getElementById('liveCounters');
+  if (!el) return;
+  el.innerHTML = `<span>✅ 本次答對：<strong>${sessionCorrectCount}</strong> 題</span><span>✍️ 實際作答：<strong>${sessionAttempts}</strong> 次</span><span>🎯 答對提交：<strong>${sessionCorrectAttempts}</strong> 次</span><span>💡 使用提示：<strong>${sessionHintsUsed}</strong> 次</span>`;
+}
+
+function show(id) {
+  ['home', 'lesson', 'finish'].forEach(x => document.getElementById(x).classList.toggle('hidden', x !== id));
+}
+
+function isLessonUnlocked(index) {
+  if (index === 0) return true;
+  const previous = modules[index - 1];
+  const progress = state.lessonProgress[previous.id];
+  return !!(progress && progress.sessionsCompleted >= 5 && progress.allTypesCovered === true);
+}
+
+function getLessonProgress(id) {
+  const existing = state.lessonProgress[id];
+  if (existing && Array.isArray(existing.questionOrder)) return existing;
+  return { questionOrder: [], cursor: 0, sessionsCompleted: 0, seenTypes: [], allTypesCovered: false };
+}
+
+function renderModules() {
+  const g = document.getElementById('moduleGrid');
+  g.innerHTML = '';
+  modules.forEach((m, i) => {
+    const progress = getLessonProgress(m.id);
+    const unlocked = isLessonUnlocked(i);
+    const sessions = Math.min(progress.sessionsCompleted || 0, 5);
+    const b = document.createElement('button');
+    b.className = 'module';
+    b.disabled = !unlocked;
+    b.innerHTML = `<span class="num">LESSON ${String(i + 1).padStart(2, '0')}</span><strong>${m.title}</strong><small>${m.zh}<br>${m.desc}<br>📚 50 題｜已完成 ${sessions}/5 次</small><span class="state">${!unlocked ? '🔒 完成上一課後解鎖' : (sessions >= 5 ? '✓ 本課已完成' : (sessions ? '繼續本課練習 →' : '開始學習 →'))}</span>`;
+    if (unlocked) b.addEventListener('click', () => startLesson(m.id));
+    g.appendChild(b);
+  });
+  renderStats();
+}
+
+function startLesson(id) {
+  const moduleIndex = modules.findIndex(m => m.id === id);
+  if (moduleIndex < 0 || !isLessonUnlocked(moduleIndex)) return;
+  if (state.activeSession && state.activeSession.moduleId !== id) {
+    toast('請先完成目前這次 10 題，再開始其他課程。');
+    return;
+  }
+  current = modules[moduleIndex];
+  let progress = getLessonProgress(id);
+  const active = state.activeSession;
+  const byId = new Map(current.questions.map(q => [q.questionId, q]));
+
+  if (active && active.moduleId === id && Array.isArray(active.questionIds)) {
+    sessionQuestions = active.questionIds.map(qid => byId.get(qid)).filter(Boolean);
+    qIndex = Math.min(active.qIndex || 0, 9);
+    sessionAttempts = active.sessionAttempts || 0;
+    sessionCorrectCount = active.sessionCorrectCount || 0;
+    sessionCorrectAttempts = active.sessionCorrectAttempts || 0;
+    sessionHintsUsed = active.sessionHintsUsed || 0;
+    sessionAnswerXp = active.sessionAnswerXp || 0;
+    questionAttempts = active.questionAttempts || 0;
+    questionHintsUsed = active.questionHintsUsed || 0;
+    answered = active.answered === true;
+    restoreQuestionState = true;
+  } else {
+    if (!progress.questionOrder.length || progress.cursor >= current.questions.length) {
+      progress = {
+        questionOrder: shuffledCopy(current.questions.map(q => q.questionId)),
+        cursor: 0,
+        sessionsCompleted: Math.min(5, progress.sessionsCompleted || 0),
+        seenTypes: Array.isArray(progress.seenTypes) ? progress.seenTypes : [],
+        allTypesCovered: progress.allTypesCovered === true
+      };
+    }
+    const ids = progress.questionOrder.slice(progress.cursor, progress.cursor + 10);
+    sessionQuestions = ids.map(qid => byId.get(qid)).filter(Boolean);
+    if (sessionQuestions.length !== 10) {
+      progress.questionOrder = shuffledCopy(current.questions.map(q => q.questionId));
+      progress.cursor = 0;
+      sessionQuestions = progress.questionOrder.slice(0, 10).map(qid => byId.get(qid));
+    }
+    qIndex = 0;
+    questionAttempts = 0;
+    questionHintsUsed = 0;
+    answered = false;
+    sessionAttempts = 0;
+    sessionCorrectCount = 0;
+    sessionCorrectAttempts = 0;
+    sessionHintsUsed = 0;
+    sessionAnswerXp = 0;
+    state.activeSession = {
+      moduleId: id,
+      questionIds: sessionQuestions.map(q => q.questionId),
+      qIndex: 0,
+      questionAttempts: 0,
+      questionHintsUsed: 0,
+      answered: false,
+      sessionAttempts: 0,
+      sessionCorrectCount: 0,
+      sessionCorrectAttempts: 0,
+      sessionHintsUsed: 0,
+      sessionAnswerXp: 0
+    };
+    state.lastQuestionSets[id] = sessionQuestions.map(q => q.questionId);
+  }
+  state.lessonProgress[id] = progress;
+  save();
+  show('lesson');
+  document.getElementById('crumbName').textContent = current.zh;
+  document.getElementById('lessonTitle').textContent = current.title;
+  document.getElementById('lessonSub').textContent = `${current.zh}｜第 ${progress.sessionsCompleted + 1}/5 次練習・本次 10 題`;
+  document.getElementById('stepPill').textContent = `${qIndex + 1} / 10`;
+  document.getElementById('mentorText').textContent = current.mentor;
+  renderQuestion();
+}
+
+function persistActiveSession() {
+  if (!state.activeSession || !current) return;
+  Object.assign(state.activeSession, {
+    moduleId: current.id,
+    questionIds: sessionQuestions.map(q => q.questionId),
+    qIndex,
+    questionAttempts,
+    questionHintsUsed,
+    answered,
+    sessionAttempts,
+    sessionCorrectCount,
+    sessionCorrectAttempts,
+    sessionHintsUsed,
+    sessionAnswerXp
+  });
+}
+
+function attachAudioController(playBtn, replayBtn, statusEl, bannerEl, sayWord, onAudioReady) {
+  let hasPlayedSuccessfully = false;
+
+  const triggerSpeak = (isReplay) => {
+    playBtn.disabled = true;
+    replayBtn.disabled = true;
+    playBtn.textContent = '⏳ 正在啟動語音...';
+    bannerEl.className = 'audio-banner ok';
+    bannerEl.classList.remove('hidden');
+    bannerEl.textContent = isReplay ? '🔄 正在重新播放單字聲音，請仔細聽...' : '🔊 正在播放單字聲音，請仔細聽...';
+
+    speak(sayWord, {
+      onStart: () => {
+        hasPlayedSuccessfully = true;
+        playBtn.textContent = '🔊 播放聲音';
+        bannerEl.className = 'audio-banner ok';
+        bannerEl.textContent = '✅ 語音播放中！聽不清楚可按「🔁 重新播放」。';
+        if (statusEl) statusEl.textContent = '聽到了嗎？請選出正確答案，或按「重新播放」再聽一次。';
+        if (onAudioReady) onAudioReady();
+      },
+      onEnd: () => {
+        playBtn.disabled = false;
+        replayBtn.disabled = false;
+        replayBtn.classList.remove('hidden');
+        playBtn.textContent = '🔊 播放聲音';
+        if (hasPlayedSuccessfully) {
+          bannerEl.className = 'audio-banner ok';
+          bannerEl.textContent = '✅ 語音播放完畢。需要再聽一次請按「🔁 重新播放」。';
+        }
+      },
+      onError: (errMsg) => {
+        playBtn.disabled = false;
+        replayBtn.disabled = false;
+        replayBtn.classList.remove('hidden');
+        playBtn.textContent = '🔊 嘗試播放';
+        bannerEl.className = 'audio-banner';
+        bannerEl.innerHTML = `⚠️ <strong>語音播放失敗：</strong>${errMsg}<br>為避免聽力題變成盲猜，請先調整系統音量或 Edge 語音設定後按「🔁 重新播放」。`;
+        if (statusEl) statusEl.textContent = '語音尚未成功播放，因此答案選項仍保持鎖定。請檢查音量與 Edge 語音設定後重新播放。';
+      }
+    });
+  };
+
+  playBtn.onclick = () => triggerSpeak(false);
+  replayBtn.onclick = () => triggerSpeak(true);
+}
+
+function renderQuestion() {
+  const restoring = restoreQuestionState;
+  restoreQuestionState = false;
+  if (!restoring) {
+    answered = false;
+    selected = [];
+    questionAttempts = 0;
+    questionHintsUsed = 0;
+  }
+  document.getElementById('hintBtn').disabled = answered;
+  updateLiveCounters();
+
+  const q = sessionQuestions[qIndex];
+  document.getElementById('stepPill').textContent = `${qIndex + 1} / 10`;
+  document.getElementById('progressBar').style.width = `${qIndex / sessionQuestions.length * 100}%`;
+  document.getElementById('feedback').className = 'hidden';
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('nextBtn').classList.add('hidden');
+  document.getElementById('mentorText').textContent = current.mentor;
+  if (restoring && answered) {
+    document.getElementById('feedback').className = 'feedback good';
+    document.getElementById('feedback').textContent = '🌟 ' + q.explain;
+    document.getElementById('nextBtn').textContent = qIndex === sessionQuestions.length - 1 ? '完成本次學習 ✓' : '下一題 →';
+    document.getElementById('nextBtn').classList.remove('hidden');
+    document.getElementById('progressBar').style.width = `${(qIndex + 1) / sessionQuestions.length * 100}%`;
+  }
+
+  const a = document.getElementById('activity');
+  a.innerHTML = `<div class="question">${q.q}</div><div class="instruction">${q.instruction}</div>`;
+
+  if (q.type === 'pictureBuild') {
+    a.innerHTML += `
+      <div class="picture-stage">
+        <div class="picture-emoji" role="img" aria-label="${q.pictureLabel}">${q.picture}</div>
+        <div>
+          <strong>🔊 聽聲音再拼字</strong>
+          <div class="picture-caption">${q.pictureLabel}</div>
+          <div class="audio-row">
+            <button class="secondary" id="playWord" type="button">🔊 播放單字</button>
+            <button class="quiet hidden" id="replayWord" type="button">🔁 重新播放</button>
+          </div>
+        </div>
+      </div>
+      <div id="audioBanner" class="audio-banner ok hidden" aria-live="polite"></div>
+      <div class="small">把字母放進答案區</div>
+      <div class="answer-box" id="answerBox"><span class="small">點選下方字母開始拼字</span></div>
+      <div class="tile-row" id="tiles"></div>
+      <div class="actions"><button class="quiet" id="clearBuild" type="button">清除重拼</button><button class="secondary" id="checkBuild" type="button">檢查拼字</button></div>`;
+
+    attachAudioController(
+      document.getElementById('playWord'),
+      document.getElementById('replayWord'),
+      null,
+      document.getElementById('audioBanner'),
+      q.say,
+      null
+    );
+
+    const box = document.getElementById('answerBox'), tiles = document.getElementById('tiles');
+    q.letters.forEach((l, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'tile';
+      btn.textContent = l;
+      btn.onclick = () => {
+        if (answered || btn.disabled) return;
+        selected.push({ l, i });
+        btn.disabled = true;
+        drawBuild();
+      };
+      tiles.appendChild(btn);
+    });
+    function drawBuild() {
+      box.innerHTML = '';
+      if (!selected.length) {
+        box.innerHTML = '<span class="small">點選下方字母開始拼字</span>';
+        return;
+      }
+      selected.forEach((x, j) => {
+        const t = document.createElement('button');
+        t.className = 'tile';
+        t.textContent = x.l;
+        t.setAttribute('aria-label', '移除字母 ' + x.l);
+        t.onclick = () => {
+          selected.splice(j, 1);
+          tiles.children[x.i].disabled = false;
+          drawBuild();
+        };
+        box.appendChild(t);
+      });
+    }
+    document.getElementById('clearBuild').onclick = () => {
+      selected = [];
+      [...tiles.children].forEach(x => x.disabled = false);
+      drawBuild();
+    };
+    document.getElementById('checkBuild').onclick = () => {
+      const built = selected.map(x => x.l).join('');
+      if (!built) {
+        toast('請先點選字母拼出單字再檢查！');
+        return;
+      }
+      checkAnswer(built);
+    };
+
+  } else if (q.type === 'pictureChoice') {
+    a.innerHTML += `
+      <div class="audio-row">
+        <button class="secondary" id="playBtn" type="button">🔊 播放單字</button>
+        <button class="quiet hidden" id="replayBtn" type="button">🔁 重新播放</button>
+        <span class="audio-note">先聽聲音再選圖片，不會顯示文字答案。</span>
+      </div>
+      <div id="audioBanner" class="audio-banner ok hidden" aria-live="polite"></div>
+      <div id="picStatus" class="attempt-note" aria-live="polite">請先按「播放單字」聽聲音。</div>
+      <div id="pictureChoices" class="picture-choices hidden"></div>`;
+
+    const c = document.getElementById('pictureChoices');
+    q.options.forEach(opt => {
+      const b = document.createElement('button');
+      b.className = 'picture-choice';
+      b.type = 'button';
+      b.innerHTML = `<span class="pic" aria-hidden="true">${opt.pic}</span>${q.showLabels ? `<span class="word">${opt.label}</span>` : ''}`;
+      b.onclick = () => checkAnswer(opt.value, b);
+      c.appendChild(b);
+    });
+
+    attachAudioController(
+      document.getElementById('playBtn'),
+      document.getElementById('replayBtn'),
+      document.getElementById('picStatus'),
+      document.getElementById('audioBanner'),
+      q.say,
+      () => c.classList.remove('hidden')
+    );
+
+  } else if (['listen', 'listenInitial', 'listenInitialTransfer', 'listenVowel', 'listenEnding'].includes(q.type)) {
+    const promptMap = {
+      listen: '請先播放聲音，聽完後選出你聽到的單字。',
+      listenInitial: '請先播放聲音，再選出第一個聲音對應的字母。',
+      listenInitialTransfer: '請先播放聲音，再選出開頭聲音相同的新單字。',
+      listenVowel: '請先播放聲音，再選出你聽到的中間母音字母。',
+      listenEnding: '請先播放聲音，再選出最後一個聲音對應的字母。'
+    };
+    a.innerHTML += `
+      <div class="audio-row">
+        <button class="secondary" id="playListenBtn" type="button">🔊 播放單字聲音</button>
+        <button class="quiet hidden" id="replayListenBtn" type="button">🔁 重新播放</button>
+        <span class="audio-note">只播放聲音，不顯示目標單字；可隨時重播。</span>
+      </div>
+      <div id="audioBanner" class="audio-banner ok hidden" aria-live="polite"></div>
+      <div id="listenStatus" class="attempt-note" aria-live="polite">${promptMap[q.type]}</div>
+      <div id="listenChoices" class="choices hidden"></div>`;
+
+    const c = document.getElementById('listenChoices');
+    q.options.forEach(opt => {
+      const b = document.createElement('button');
+      b.className = 'choice';
+      b.type = 'button';
+      b.textContent = opt;
+      b.onclick = () => checkAnswer(opt, b);
+      c.appendChild(b);
+    });
+
+    attachAudioController(
+      document.getElementById('playListenBtn'),
+      document.getElementById('replayListenBtn'),
+      document.getElementById('listenStatus'),
+      document.getElementById('audioBanner'),
+      q.say,
+      () => c.classList.remove('hidden')
+    );
+
+  } else if (q.type === 'build') {
+    a.innerHTML += `<div class="small">已選字母</div><div class="answer-box" id="answerBox"><span class="small">點選下方字母組合單字</span></div><div class="tile-row" id="tiles"></div><div class="actions"><button class="quiet" id="clearBuild" type="button">清除重來</button><button class="secondary" id="checkBuild" type="button">確認答案</button></div>`;
+    const box = document.getElementById('answerBox'), tiles = document.getElementById('tiles');
+    q.letters.forEach((l, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'tile';
+      btn.textContent = l;
+      btn.onclick = () => {
+        if (answered || btn.disabled) return;
+        selected.push({ l, i });
+        btn.disabled = true;
+        drawBuild();
+      };
+      tiles.appendChild(btn);
+    });
+    function drawBuild() {
+      box.innerHTML = '';
+      if (!selected.length) {
+        box.innerHTML = '<span class="small">點選下方字母組合單字</span>';
+        return;
+      }
+      selected.forEach((x, j) => {
+        const t = document.createElement('button');
+        t.className = 'tile';
+        t.textContent = x.l;
+        t.onclick = () => {
+          selected.splice(j, 1);
+          tiles.children[x.i].disabled = false;
+          drawBuild();
+        };
+        box.appendChild(t);
+      });
+    }
+    document.getElementById('clearBuild').onclick = () => {
+      selected = [];
+      [...tiles.children].forEach(x => x.disabled = false);
+      drawBuild();
+    };
+    document.getElementById('checkBuild').onclick = () => checkAnswer(selected.map(x => x.l).join(''));
+
+  } else {
+    a.innerHTML += `<div class="choices" id="choices"></div>`;
+    const c = document.getElementById('choices');
+    q.options.forEach(opt => {
+      const b = document.createElement('button');
+      b.className = 'choice';
+      b.type = 'button';
+      b.textContent = opt;
+      b.onclick = () => checkAnswer(opt, b);
+      c.appendChild(b);
+    });
+  }
+
+  // P1-2：點擊「導師提示」僅增加 hintsUsed，絕不增加 attempts！
+  document.getElementById('hintBtn').onclick = () => {
+    if (answered) return;
+    questionHintsUsed++;
+    sessionHintsUsed++;
+    state.stats.totalHintsUsed++;
+    persistActiveSession();
+    updateLiveCounters();
+    save();
+    const hint = questionHintsUsed === 1
+      ? q.hint
+      : (questionHintsUsed === 2 ? (q.hint2 || q.hint) : (q.hint3 || q.hint2 || q.hint));
+    document.getElementById('mentorText').textContent = `💡 提示 #${questionHintsUsed}：${hint}`;
+    toast('導師已提供線索（不計入作答次數）');
+  };
+}
+
+function checkAnswer(value, button) {
+  if (answered) return;
+  const q = sessionQuestions[qIndex];
+
+  questionAttempts++;
+  sessionAttempts++;
+  state.stats.totalAttempts++;
+
+  const ok = String(value).toUpperCase() === String(q.answer).toUpperCase();
+  if (button) {
+    if (ok) {
+      button.classList.add('correct');
+    } else {
+      button.classList.add('wrong');
+      button.disabled = true;
+      setTimeout(() => {
+        button.classList.remove('wrong');
+        button.disabled = false;
+      }, 650);
+    }
+  }
+
+  if (ok) {
+    answered = true;
+    document.getElementById('hintBtn').disabled = true;
+    sessionCorrectCount++;
+    sessionCorrectAttempts++;
+    state.stats.correctAttempts++;
+    sessionAnswerXp += 10;
+    state.xp += 10;
+    state.stats.totalCorrect++;
+    state.history.push({
+      module_id: current.id,
+      question_index: qIndex,
+      question_id: q.questionId,
+      correct: true,
+      attempts: questionAttempts,
+      hintsUsed: questionHintsUsed,
+      at: new Date().toISOString()
+    });
+    document.getElementById('feedback').className = 'feedback good';
+    document.getElementById('feedback').textContent = '🌟 ' + q.explain;
+    document.getElementById('nextBtn').textContent = qIndex === sessionQuestions.length - 1 ? '完成課程 ✓' : '下一題 →';
+    document.getElementById('nextBtn').classList.remove('hidden');
+    document.getElementById('progressBar').style.width = `${(qIndex + 1) / sessionQuestions.length * 100}%`;
+  } else {
+    state.history.push({
+      module_id: current.id,
+      question_index: qIndex,
+      question_id: q.questionId,
+      correct: false,
+      attempts: questionAttempts,
+      hintsUsed: questionHintsUsed,
+      at: new Date().toISOString()
+    });
+    document.getElementById('feedback').className = 'feedback bad';
+    document.getElementById('feedback').textContent = '再試一次！這次先不公布答案。你可以重新聽、換一個選項，或按「導師提示」取得線索。';
+    document.getElementById('mentorText').textContent = questionAttempts >= 2
+      ? 'Milo：沒關係，慢慢想。聽聽每個聲音，再試一次！'
+      : 'Milo：差一點點！試著再聽一次。';
+  }
+  persistActiveSession();
+  updateLiveCounters();
+  save();
+}
+
+document.getElementById('nextBtn').onclick = () => {
+  if (qIndex < sessionQuestions.length - 1) {
+    qIndex++;
+    questionAttempts = 0;
+    questionHintsUsed = 0;
+    answered = false;
+    persistActiveSession();
+    save();
+    renderQuestion();
+  } else {
+    const progress = getLessonProgress(current.id);
+    progress.cursor += 10;
+    state.activeSession = null;
+    progress.sessionsCompleted = Math.min(5, (progress.sessionsCompleted || 0) + 1);
+    progress.seenTypes = [...new Set([...(progress.seenTypes || []), ...sessionQuestions.map(q => q.type)])];
+    const requiredTypes = [...new Set(current.questions.map(q => q.type))];
+    progress.allTypesCovered = requiredTypes.every(type => progress.seenTypes.includes(type));
+    const sessionNumber = progress.sessionsCompleted;
+    const totalSessionXp = sessionAnswerXp;
+    state.lastLearning = {
+      moduleId: current.id,
+      lessonTitle: current.title,
+      sessionNumber,
+      correct: sessionCorrectCount,
+      attempts: sessionAttempts,
+      hints: sessionHintsUsed,
+      at: new Date().toISOString()
+    };
+    if (progress.sessionsCompleted >= 5 && progress.allTypesCovered) {
+      if (!state.completed.includes(current.id)) state.completed.push(current.id);
+    }
+    state.best[current.id] = Math.max(state.best[current.id] || 0, totalSessionXp);
+    save();
+
+    const promoted = progress.sessionsCompleted >= 5 && progress.allTypesCovered;
+    document.getElementById('finishText').textContent = promoted
+      ? `太棒了！你完成「${current.zh}」的 5 次練習，已解鎖下一課。`
+      : `你完成了「${current.zh}」第 ${sessionNumber}/5 次練習！繼續完成剩下的練習，就能晉級。`;
+    document.getElementById('finishSummary').innerHTML = `
+      <div class="summary-card"><span>✅ 本次答對</span><strong>${sessionCorrectCount} / 10 題</strong></div>
+      <div class="summary-card"><span>📘 本課完成次數</span><strong>${sessionNumber} / 5 次</strong></div>
+      <div class="summary-card"><span>✍️ 實際作答次數</span><strong>${sessionAttempts} 次</strong></div>
+      <div class="summary-card"><span>💡 提示使用次數</span><strong>${sessionHintsUsed} 次</strong></div>
+      <div class="summary-card"><span>🎯 題型覆蓋</span><strong>${progress.seenTypes.length} / ${requiredTypes.length} 種</strong></div>
+    `;
+    document.getElementById('finishReward').textContent = promoted
+      ? '本課已完成，下一課現在可以開始。'
+      : `還有 ${5 - sessionNumber} 次練習。下一次會接續本課尚未練習的題目。`;
+    show('finish');
+    renderModules();
+  }
+};
+
+document.getElementById('startBtn').onclick = () => { if (state.activeSession && modules.some(m => m.id === state.activeSession.moduleId)) { startLesson(state.activeSession.moduleId); return; } const idx = modules.findIndex((m, i) => isLessonUnlocked(i) && (getLessonProgress(m.id).sessionsCompleted || 0) < 5); startLesson(modules[idx < 0 ? 0 : idx].id); };
+document.getElementById('homeBtn').onclick = () => { show('home'); renderModules(); };
+document.getElementById('finishHome').onclick = () => { show('home'); renderModules(); };
+
+document.getElementById('exportBtn').onclick = () => {
+  const payload = {
+    app: 'Phonics Adventure',
+    schema_version: '1.3',
+    exported_at: new Date().toISOString(),
+    progress: state
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'phonics-adventure-progress.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('進度備份檔已匯出');
+};
+
+document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
+document.getElementById('importFile').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (!['1.0', '1.1', '1.2', '1.3'].includes(data.schema_version) || !data.progress || typeof data.progress.xp !== 'number' || !Array.isArray(data.progress.completed)) {
+      throw Error('格式不符');
+    }
+    if (!confirm('匯入會覆蓋目前瀏覽器的學習進度，確定繼續嗎？')) return;
+    state = normalizeState(data.progress);
+    save();
+    renderModules();
+    toast('進度還原成功（舊版統計已保留；新課程晉級從第一課開始）');
+  } catch (err) {
+    alert('無法匯入：檔案格式錯誤或版本不相容。');
+  }
+  e.target.value = '';
+};
+
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+}
+
+renderStats();
+renderModules();
+</script></body></html>
