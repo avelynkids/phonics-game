@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Phonics Learning｜自然發音單次學習 V1.1</title>
+<title>Phonics Learning｜自然發音單次學習 V1.2</title>
 <style>
 :root{--ink:#243047;--muted:#68758b;--paper:#f5f7fc;--card:#fff;--line:#e4e9f2;--blue:#4668d8;--blue2:#edf1ff;--gold:#f4bd4f;--green:#25865d;--red:#c65353;--shadow:0 12px 34px rgba(34,53,91,.08)}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#eef2ff 0,#f8f9fd 310px,var(--paper) 100%);color:var(--ink);font-family:Arial,"Microsoft JhengHei",sans-serif;min-height:100vh}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #f0b93f;outline-offset:2px}.app{max-width:1080px;margin:auto;padding:22px 18px 50px}.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}.brand{display:flex;align-items:center;gap:12px}.logo{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,#536fe1,#8c9df2);display:grid;place-items:center;color:white;font-size:25px;box-shadow:var(--shadow)}h1{font-size:20px;margin:0}.subtitle{font-size:12px;color:var(--muted);margin-top:4px}.stats{display:flex;gap:8px;flex-wrap:wrap}.pill{background:#fff;border:1px solid var(--line);border-radius:99px;padding:9px 13px;font-size:13px;font-weight:700}.hero{background:linear-gradient(115deg,#405fce,#7588e8);border-radius:25px;padding:26px;color:#fff;display:grid;grid-template-columns:1.5fr 1fr;gap:20px;box-shadow:var(--shadow);overflow:hidden}.hero h2{font-size:27px;margin:0 0 8px}.hero p{line-height:1.65;color:#edf0ff;margin:0 0 17px}.hero-art{display:grid;place-items:center;font-size:90px;opacity:.95}.primary,.secondary,.quiet,.choice,.tile{border:0;border-radius:13px;padding:12px 16px;font-weight:700}.primary{background:var(--gold);color:#3e3522}.secondary{background:var(--blue);color:white}.quiet{background:#f0f3fa;color:var(--ink);border:1px solid var(--line)}.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:27px 2px 13px}.section-head h3{margin:0;font-size:18px}.section-head span{font-size:12px;color:var(--muted)}.modules{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.module{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:left;box-shadow:0 5px 18px rgba(35,52,88,.04);min-height:142px;color:var(--ink)}.module:hover:not(:disabled){transform:translateY(-2px);border-color:#b9c5f5}.module:disabled{opacity:.55;cursor:not-allowed;filter:grayscale(.25)}.module .num{font-size:11px;color:var(--blue);font-weight:800;letter-spacing:.06em}.module strong{display:block;margin:8px 0 5px;font-size:15px}.module small{color:var(--muted);line-height:1.45;display:block}.module .state{display:inline-block;margin-top:12px;font-size:11px;color:var(--green);font-weight:700}.panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow);margin-top:18px}.hidden{display:none!important}.crumb{font-size:12px;color:var(--muted);margin-bottom:14px}.lesson-top{display:flex;justify-content:space-between;align-items:start;gap:12px}.lesson-top h2{margin:0 0 5px;font-size:23px}.lesson-top p{margin:0;color:var(--muted);font-size:13px}.progress{height:8px;background:#edf0f7;border-radius:99px;overflow:hidden;margin:17px 0}.progress>div{height:100%;background:linear-gradient(90deg,#5c75df,#8ba0f6);width:0;transition:width .2s}.mentor{display:flex;gap:13px;align-items:center;background:#f1f4ff;border-radius:16px;padding:14px;margin:16px 0}.avatar{width:48px;height:48px;border-radius:15px;background:#fff;display:grid;place-items:center;font-size:27px;flex:none}.mentor strong{display:block;margin-bottom:4px}.mentor p{margin:0;font-size:13px;color:#58647c;line-height:1.55}.question{font-size:20px;line-height:1.45;font-weight:800;margin:12px 0 5px}.instruction{font-size:13px;color:var(--muted);margin-bottom:10px}.audio-row{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:12px 0}.audio-note{font-size:12px;color:var(--muted)}.audio-banner{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:10px 14px;font-size:13px;margin:10px 0;line-height:1.5}.audio-banner.ok{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}.choices{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.choice{background:#f7f8fc;border:1px solid var(--line);color:var(--ink);min-height:54px;font-size:18px}.choice:hover{border-color:#9aaaf0;background:var(--blue2)}.choice.correct{background:#e7f6ee;border-color:#8bc9a8}.choice.wrong{background:#fff0f0;border-color:#e3a2a2}.tile-row{display:flex;gap:8px;flex-wrap:wrap;min-height:48px;margin:12px 0}.tile{background:#eef1ff;color:#314ba9;min-width:48px;min-height:48px;font-size:20px}.tile:disabled{opacity:.45;cursor:default}.answer-box{border:2px dashed #c9d1e4;border-radius:13px;min-height:58px;padding:8px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}.feedback{padding:13px 15px;border-radius:13px;margin-top:15px;font-size:14px;line-height:1.55}.feedback.good{background:#eaf7ef;color:#246342}.feedback.bad{background:#fff2e7;color:#81512b}.actions{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}.footer-note{font-size:11px;color:var(--muted);line-height:1.6;margin-top:20px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#26334d;color:white;padding:11px 16px;border-radius:12px;box-shadow:var(--shadow);font-size:13px;z-index:5}.complete{text-align:center;padding:25px 10px}.complete .medal{font-size:62px}.complete h2{margin:8px 0}.complete p{color:var(--muted)}.summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:520px;margin:18px auto;text-align:left}.summary-card{background:#f7f9ff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}.summary-card span{display:block;font-size:12px;color:var(--muted)}.summary-card strong{display:block;font-size:18px;margin-top:4px;color:var(--ink)}.small{font-size:12px;color:var(--muted)}.picture-stage{display:flex;align-items:center;justify-content:center;gap:18px;background:#f6f8ff;border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0}.picture-emoji{font-size:76px;line-height:1}.picture-caption{font-size:13px;color:var(--muted);text-align:center}.picture-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.picture-choice{background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px;min-height:118px;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}.picture-choice .pic{font-size:42px}.picture-choice .word{font-size:15px;font-weight:800}.picture-choice:hover{border-color:#9aaaf0;background:var(--blue2)}.picture-choice.wrong{border-color:#e3a2a2;background:#fff0f0}.picture-choice:disabled{opacity:.7}.attempt-note{font-size:12px;color:var(--muted);margin-top:8px}.live-counters{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}.hint-line{font-size:13px;color:#59657c;margin-top:8px}
@@ -11,10 +11,10 @@
 </style></head>
 <body><main class="app">
 <header class="top"><div class="brand"><div class="logo">🔤</div><div><h1>Phonics Learning</h1><div class="subtitle">自然發音練習｜每次 10 題，循序完成 8 課</div></div></div><div class="stats"><div class="pill">⭐ XP：<span id="xp">0</span></div><div class="pill">🏅 完成課程：<span id="completed">0</span>/8</div><button class="quiet" id="exportBtn">備份進度</button><button class="quiet" id="importBtn">還原進度</button><input id="importFile" type="file" accept="application/json" class="hidden"></div></header>
-<section id="home"><div class="hero"><div><h2>每天練習一小段，穩穩學會自然發音</h2><p>每次完成 10 題。同一課累積完成 5 次，並練習過所有題型，就能進入下一課。</p><button class="primary" id="startBtn">繼續上次課程　→</button></div><div class="hero-art">🔤📘</div></div><div class="panel" id="lastLearningPanel" style="margin-top:16px"><strong>上次學習紀錄</strong><p id="lastLearningText" class="small">目前還沒有完成的學習紀錄。</p></div><div class="section-head"><h3>八個學習單元</h3><span>依序完成，每課 5 次、每次 10 題</span></div><div class="modules" id="moduleGrid"></div><p class="footer-note">V1.1：每課 50 題分為 5 次練習，每次 10 題；完成該課 5 次並涵蓋所有題型後，才能解鎖下一課。語音播放使用裝置／瀏覽器內建語音功能，實際發音效果可能因作業系統與 Edge 語音套件而異；學習進度僅保存在目前瀏覽器。</p></section>
+<section id="home"><div class="hero"><div><h2>每天練習一小段，穩穩學會自然發音</h2><p>每次完成 10 題。同一課累積完成 5 次，並練習過所有題型，就能進入下一課。</p><button class="primary" id="startBtn">繼續上次課程　→</button></div><div class="hero-art">🔤📘</div></div><div class="panel" id="lastLearningPanel" style="margin-top:16px"><strong>上次學習紀錄</strong><p id="lastLearningText" class="small">目前還沒有完成的學習紀錄。</p></div><div class="section-head"><h3>八個學習單元</h3><span>依序完成，每課 5 次、每次 10 題</span></div><div class="modules" id="moduleGrid"></div><p class="footer-note">V1.2：每課 50 題分為 5 次練習，每次 10 題；完成該課 5 次並涵蓋所有題型後，才能解鎖下一課。語音播放使用裝置／瀏覽器內建語音功能，實際發音效果可能因作業系統與 Edge 語音套件而異；學習進度僅保存在目前瀏覽器。</p></section>
 <section id="lesson" class="panel hidden"><div class="crumb"><button class="quiet" id="homeBtn">← 回課程地圖</button>　/　<span id="crumbName"></span></div><div class="lesson-top"><div><h2 id="lessonTitle"></h2><p id="lessonSub"></p><div class="live-counters" id="liveCounters"></div></div><div class="pill" id="stepPill">1 / 1</div></div><div class="progress"><div id="progressBar"></div></div><div class="mentor"><div class="avatar">🦊</div><div><strong>Milo｜森林發音導師</strong><p id="mentorText">Let's listen and learn together!</p></div></div><div id="activity"></div><div id="feedback" class="hidden"></div><div class="actions"><button class="quiet" id="hintBtn">💡 導師提示</button><button class="secondary hidden" id="nextBtn">下一題 →</button></div></section>
 <section id="finish" class="panel hidden"><div class="complete"><div class="medal">🏆</div><h2>Adventure complete!</h2><p id="finishText"></p><div id="finishSummary" class="summary-grid"></div><p id="finishReward"></p><button class="primary" id="finishHome">返回課程地圖</button></div></section>
-<footer class="footer-note" style="text-align:center;padding:0 18px 24px">Phonics Learning V1.1｜單次 10 題・每課 5 次・共 8 課</footer></main><div id="toast" class="toast hidden" role="status"></div>
+<footer class="footer-note" style="text-align:center;padding:0 18px 24px">Phonics Learning V1.2｜單次 10 題・每課 5 次・共 8 課</footer></main><div id="toast" class="toast hidden" role="status"></div>
 <script>
 const VOWEL_OPTIONS = ['A','E','I','O','U'];
 const CONSONANT_OPTIONS = 'BCDFGHJKLMNPQRSTVWXYZ'.split('');
@@ -393,7 +393,7 @@ function speak(text, callbacks = {}) {
       if (currentToken !== speakToken || started || ended || failed) return;
       failed = true;
       try { window.speechSynthesis.cancel(); } catch (e) {}
-      if (onError) onError('語音引擎在期限內沒有開始播放。請檢查 Windows 音量、Edge 語音設定，或按「重新播放」。');
+      if (onError) onError('語音引擎在期限內沒有開始播放。請檢查 Windows 音量、Edge 語音設定，或再按上方播放按鈕試一次。');
     }, 5000);
 
     utterance.onstart = () => {
@@ -413,7 +413,7 @@ function speak(text, callbacks = {}) {
       clearTimeout(watchdog);
       if (ev && ev.error === 'canceled') return;
       failed = true;
-      if (onError) onError(`語音播放失敗（${ev && ev.error ? ev.error : '未知錯誤'}）。請檢查裝置音效後按「重新播放」。`);
+      if (onError) onError(`語音播放失敗（${ev && ev.error ? ev.error : '未知錯誤'}）。請檢查裝置音效後再按上方播放按鈕試一次。`);
     };
 
     window.speechSynthesis.speak(utterance);
@@ -647,50 +647,42 @@ function persistActiveSession() {
   });
 }
 
-function attachAudioController(playBtn, replayBtn, statusEl, bannerEl, sayWord, onAudioReady) {
+function attachAudioController(playBtn, statusEl, bannerEl, sayWord, onAudioReady) {
   let hasPlayedSuccessfully = false;
 
-  const triggerSpeak = (isReplay) => {
+  playBtn.onclick = () => {
     playBtn.disabled = true;
-    replayBtn.disabled = true;
-    playBtn.textContent = '⏳ 正在啟動語音...';
+    playBtn.textContent = '⏳ 正在播放...';
     bannerEl.className = 'audio-banner ok';
     bannerEl.classList.remove('hidden');
-    bannerEl.textContent = isReplay ? '🔄 正在重新播放單字聲音，請仔細聽...' : '🔊 正在播放單字聲音，請仔細聽...';
+    bannerEl.textContent = '🔊 正在播放單字聲音，請仔細聽...';
 
     speak(sayWord, {
       onStart: () => {
         hasPlayedSuccessfully = true;
-        playBtn.textContent = '🔊 播放聲音';
+        playBtn.textContent = '🔊 再聽一次';
         bannerEl.className = 'audio-banner ok';
-        bannerEl.textContent = '✅ 語音播放中！聽不清楚可按「🔁 重新播放」。';
-        if (statusEl) statusEl.textContent = '聽到了嗎？請選出正確答案，或按「重新播放」再聽一次。';
+        bannerEl.textContent = '✅ 正在播放！想再聽一次，按上方按鈕即可。';
+        if (statusEl) statusEl.textContent = '聽到了嗎？想再聽一次，可以再按播放按鈕。';
         if (onAudioReady) onAudioReady();
       },
       onEnd: () => {
         playBtn.disabled = false;
-        replayBtn.disabled = false;
-        replayBtn.classList.remove('hidden');
-        playBtn.textContent = '🔊 播放聲音';
+        playBtn.textContent = '🔊 再聽一次';
         if (hasPlayedSuccessfully) {
           bannerEl.className = 'audio-banner ok';
-          bannerEl.textContent = '✅ 語音播放完畢。需要再聽一次請按「🔁 重新播放」。';
+          bannerEl.textContent = '✅ 播放完畢。想再聽一次，按上方按鈕即可。';
         }
       },
       onError: (errMsg) => {
         playBtn.disabled = false;
-        replayBtn.disabled = false;
-        replayBtn.classList.remove('hidden');
-        playBtn.textContent = '🔊 嘗試播放';
+        playBtn.textContent = '🔊 再試一次';
         bannerEl.className = 'audio-banner';
-        bannerEl.innerHTML = `⚠️ <strong>語音播放失敗：</strong>${errMsg}<br>為避免聽力題變成盲猜，請先調整系統音量或 Edge 語音設定後按「🔁 重新播放」。`;
-        if (statusEl) statusEl.textContent = '語音尚未成功播放，因此答案選項仍保持鎖定。請檢查音量與 Edge 語音設定後重新播放。';
+        bannerEl.innerHTML = `⚠️ <strong>語音播放失敗：</strong>${errMsg}<br>請檢查裝置音量或 Edge 語音設定，再按上方按鈕試一次。`;
+        if (statusEl) statusEl.textContent = '語音尚未成功播放，因此答案選項仍保持鎖定。請檢查音量與語音設定，再試一次。';
       }
     });
   };
-
-  playBtn.onclick = () => triggerSpeak(false);
-  replayBtn.onclick = () => triggerSpeak(true);
 }
 
 function renderQuestion() {
@@ -732,7 +724,7 @@ function renderQuestion() {
           <div class="picture-caption">${q.pictureLabel}</div>
           <div class="audio-row">
             <button class="secondary" id="playWord" type="button">🔊 播放單字</button>
-            <button class="quiet hidden" id="replayWord" type="button">🔁 重新播放</button>
+            
           </div>
         </div>
       </div>
@@ -744,7 +736,6 @@ function renderQuestion() {
 
     attachAudioController(
       document.getElementById('playWord'),
-      document.getElementById('replayWord'),
       null,
       document.getElementById('audioBanner'),
       q.say,
@@ -801,7 +792,7 @@ function renderQuestion() {
     a.innerHTML += `
       <div class="audio-row">
         <button class="secondary" id="playBtn" type="button">🔊 播放單字</button>
-        <button class="quiet hidden" id="replayBtn" type="button">🔁 重新播放</button>
+        
         
       </div>
       <div id="audioBanner" class="audio-banner ok hidden" aria-live="polite"></div>
@@ -820,7 +811,6 @@ function renderQuestion() {
 
     attachAudioController(
       document.getElementById('playBtn'),
-      document.getElementById('replayBtn'),
       document.getElementById('picStatus'),
       document.getElementById('audioBanner'),
       q.say,
@@ -838,7 +828,7 @@ function renderQuestion() {
     a.innerHTML += `
       <div class="audio-row">
         <button class="secondary" id="playListenBtn" type="button">🔊 播放單字聲音</button>
-        <button class="quiet hidden" id="replayListenBtn" type="button">🔁 重新播放</button>
+        
         <span class="audio-note">仔細聽，想好了再選！</span>
       </div>
       <div id="audioBanner" class="audio-banner ok hidden" aria-live="polite"></div>
@@ -857,7 +847,6 @@ function renderQuestion() {
 
     attachAudioController(
       document.getElementById('playListenBtn'),
-      document.getElementById('replayListenBtn'),
       document.getElementById('listenStatus'),
       document.getElementById('audioBanner'),
       q.say,
