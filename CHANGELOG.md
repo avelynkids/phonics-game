@@ -1,5 +1,9 @@
 # Changelog
 
+## V3.2.0 — 2026-12-31
+- More robust recording: supported-format detection, WAV fallback when MediaRecorder format is unavailable, tap again to stop, clearer microphone-permission guidance, and safer playback cleanup.
+- Added no-recording shadowing practice with self-check, so speaking practice still works when the browser blocks the microphone.
+
 ## V3.1.0 — 2026-12-31
 - Cleaner interface: page navigation, child selection, and series category/series selection now use dropdowns; detailed home stats are collapsed.
 - After finishing a word, a clear “下一個單字” button continues directly to the next word instead of returning home; word detail pages also have previous/next word buttons.

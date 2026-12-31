@@ -1,4 +1,4 @@
-const CACHE = 'phonics-series-trainer-v3.1.0';
+const CACHE = 'phonics-series-trainer-v3.2.0';
 const ASSETS = ['./', './index.html', './assets/styles.css', './assets/app.js', './assets/words.js', './assets/series.js', './legacy-v1.2.html', './assets/icon.svg', './manifest.webmanifest'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
