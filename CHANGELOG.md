@@ -1,5 +1,10 @@
 # Changelog
 
+## V3.3.0 — 2026-12-31
+- Phone recording help: in-app-browser detection, copy-link button for Safari/Chrome, simpler microphone request, and upload-audio fallback for recordings made with the phone recorder.
+- Network-first service worker and versioned assets so phones update instead of staying on old cached code; visible version label added.
+- Every completed word now shows collocation and example sentence, including fast-forwarded known words; fixed example sentences that did not contain the exact target word.
+
 ## V3.2.0 — 2026-12-31
 - More robust recording: supported-format detection, WAV fallback when MediaRecorder format is unavailable, tap again to stop, clearer microphone-permission guidance, and safer playback cleanup.
 - Added no-recording shadowing practice with self-check, so speaking practice still works when the browser blocks the microphone.

@@ -1,4 +1,5 @@
 'use strict';
+const APP_VERSION='V3.3.0';
 const WORDS = window.WORDS || [];
 const SERIES = window.SERIES || [];
 const SERIES_TEMPLATES = window.SERIES_TEMPLATES || [];
@@ -161,9 +162,13 @@ function ruleNote(w){
 // Recording
 let mediaRecorder=null, recChunks=[], recTimer=null, currentAudio=null, activeRecording=null;
 async function getRecording(child,id){ try{return await idb('recordings','readonly',s=>s.get(key(child,id)));}catch{return null;} }
+function isInAppBrowser(){
+  return /FBAN|FBAV|Instagram|Line\/|MicroMessenger|Twitter|TikTok/i.test(navigator.userAgent||'');
+}
 function recordingSupportNote(){
-  if(!window.isSecureContext)return '目前不是安全連線，瀏覽器不會開放麥克風。請用 Safari 開啟 https 連結。';
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return '這個瀏覽器沒有開放麥克風。請改用 Safari 開啟連結，或先用下方跟讀練習。';
+  if(isInAppBrowser())return '你現在可能在 App 內建瀏覽器，麥克風常被擋住。請複製連結，改用 Safari 或 Chrome 開啟；也可以上傳手機錄好的音檔，或先用跟讀練習。';
+  if(!window.isSecureContext)return '目前不是安全連線，瀏覽器不會開放麥克風。請用 Safari 或 Chrome 開啟 https 連結。';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return '這個瀏覽器沒有開放麥克風。請改用 Safari 或 Chrome 開啟連結，也可以上傳手機錄好的音檔，或先用跟讀練習。';
   return '最長 5 秒，只保留最新一段，存在這台裝置，不會上傳。錄音中可再按一次停止。';
 }
 async function recordingHtml(child,w){
@@ -176,6 +181,7 @@ async function recordingHtml(child,w){
       <button data-act="play-mine" data-id="${w.id}" ${r?'':'disabled'}>▶ 聽我的</button>
       <button data-act="play-std" data-id="${w.id}">🔊 標準發音</button>
       <button data-act="shadow" data-id="${w.id}">🗣️ 跟讀練習</button>
+      <label class="ghost" style="border-radius:16px;padding:14px;text-align:center;font-weight:700;cursor:pointer">📁 上傳錄音檔<input type="file" id="rec-upload" accept="audio/*" hidden></label>
       <button class="danger" data-act="del-rec" data-id="${w.id}" ${r?'':'disabled'}>刪除錄音</button>
     </div>
     <div class="row" id="shadow-actions" style="display:none;margin-top:10px">
@@ -184,7 +190,8 @@ async function recordingHtml(child,w){
     </div>
     <p class="small" id="rec-status">${r?'已保存一段錄音（'+esc(r.savedAt.slice(0,10))+'）':'還沒有錄音；也可以先按「跟讀練習」，不用錄音也能練。'}</p>
     <details class="small"><summary><b>錄音沒反應怎麼辦？</b></summary>
-      <p class="muted">請先用 Safari 開啟這個 https 連結，不要在其他 App 內建瀏覽器裡錄。若跳出麥克風詢問請按允許；若曾按不允許，請到 Safari 網站設定把麥克風改為允許，再重新整理。主畫面 App 每次重新開啟可能都會再問一次麥克風權限。</p>
+      <p class="muted">請先用 Safari 或 Chrome 開啟這個 https 連結，不要在其他 App 內建瀏覽器裡錄。若跳出麥克風詢問請按允許；若曾按不允許，請到瀏覽器網站設定把麥克風改為允許，再重新整理。主畫面 App 每次重新開啟可能都會再問一次麥克風權限。若還是不行，可先用手機「語音備忘錄／錄音機」錄好，再按「上傳錄音檔」存進這個單字。</p>
+      <p><button data-act="copy-link">複製連結到 Safari／Chrome 開啟</button></p>
     </details></div>`;
 }
 async function saveRecording(child,w,blob,btn,status){
@@ -261,7 +268,7 @@ async function startRecording(child,w,btn){
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw Object.assign(new Error('no-media-devices'),{name:'NotFoundError'});
     if(btn){btn.disabled=true;btn.textContent='等待麥克風允許…';}
     if(status)status.textContent='請按允許使用麥克風，允許後開始唸單字。';
-    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
     const mimeTypes=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];
     const mimeType=window.MediaRecorder?mimeTypes.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t)):null;
     if(!window.MediaRecorder||!mimeType){await recordWavFallback(stream,child,w,btn,status);return;}
@@ -323,7 +330,7 @@ function renderHome(){
   const child=settings.child, st=childStats(child);
   app.innerHTML=`
   <section class="hero"><div style="font-size:64px">🌈</div><h1>背單字系列訓練器</h1>
-  <p>一次學一個系列：先拆解、先聽先想，再拼字、懂意思、放進日常句。</p></section>
+  <p>一次學一個系列：先拆解、先聽先想，再拼字、懂意思、放進日常句。</p><p class="muted small">${APP_VERSION}</p></section>
   <div class="card select-card">
     <label class="field-label" for="child-select">選擇孩子</label>
     <select id="child-select" class="clean-select" aria-label="選擇孩子">
@@ -434,11 +441,14 @@ function renderWordComplete(w){
     <div style="font-size:64px">✅</div><h2>這個單字學完了</h2>
     ${framesHtml(w)}
     <p style="font-size:22px"><b>${esc(w.w)}</b>・${esc(w.zh)}</p>
+    <p><b>搭配：</b>${esc(w.phrase)} <button data-say-complete="${esc(w.phrase)}">🔊</button></p>
+    <p><b>例句：</b>${esc(w.sentence)} <button data-say-complete="${esc(w.sentence)}">🔊</button><br><span class="muted">${esc(w.sz)}</span></p>
     <p class="muted">${hasNext?'準備好就直接學下一個，不用回首頁。':'這一輪做完了，可以直接繼續下一個單字。'}</p>
     <button class="green big" id="next-word">${hasNext?'下一個單字 →':'繼續學下一個單字 →'}</button>
     <button class="ghost big" data-nav="home">回首頁</button>
   </div>`;
   document.getElementById('next-word').onclick=()=>{ if(hasNext)nextTask(); else startSession(); };
+  app.querySelectorAll('[data-say-complete]').forEach(b=>b.onclick=()=>speak(b.dataset.sayComplete));
   bindNav(); window.scrollTo(0,0);
 }
 function choiceTask(w,{title,prompt,field='zh',kind='meaning',onDone}){
@@ -497,7 +507,20 @@ function bindRecording(w){
     if(act==='shadow-good')await saveShadowResult(child,w,true);
     if(act==='shadow-again')await saveShadowResult(child,w,false);
     if(act==='del-rec'){ await idb('recordings','readwrite',s=>s.delete(key(child,w.id))); toast('錄音已刪除'); renderTaskRefresh(w); }
+    if(act==='copy-link'){
+      const url=location.href.split('?')[0].split('#')[0];
+      try{await navigator.clipboard.writeText(url);toast('連結已複製，請貼到 Safari 或 Chrome');}
+      catch{prompt('請複製這個連結到 Safari 或 Chrome 開啟：',url);}
+    }
   });
+  const upload=document.getElementById('rec-upload');
+  if(upload)upload.onchange=async()=>{
+    const file=upload.files&&upload.files[0]; if(!file)return;
+    const status=document.getElementById('rec-status');
+    if(file.size>10*1024*1024){if(status)status.textContent='錄音檔太大，請選 10MB 以內的短錄音。';return;}
+    try{await saveRecording(session?session.child:settings.child,w,file,null,status);}
+    catch(err){if(status)status.textContent=recordingErrorMessage(err);}
+  };
 }
 function renderTaskRefresh(w){ if(session)renderTask(); else showWord(w.id); }
 function spellTask(w,onDone){
@@ -530,7 +553,7 @@ function spellTask(w,onDone){
   };
 }
 function sentenceTask(w,onDone){
-  const blank=w.sentence.replace(new RegExp(w.w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),'____');
+  const blankTarget=w.w.replace(/\(s\)$/,''); const blank=w.sentence.replace(new RegExp(blankTarget.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),'____');
   const opts=optionsFor(w,'w');
   app.innerHTML=`${sessionHeader()}<div class="card center"><h2>💬 句子填空</h2>
   <p style="font-size:24px">${esc(blank===w.sentence?w.sentence+' (____)':blank)}</p>
@@ -688,7 +711,7 @@ function renderParent(){
     <button class="danger" id="reset">重置全部進度</button></div>
     <p class="muted small">重置前請先匯出備份。錄音與進度只存在這台裝置，清除瀏覽器資料或換裝置前務必備份進度；錄音預設不進備份檔。</p></div>
   <div class="card"><h3>字庫說明</h3>
-    <p>來源清單共 2,027 項目，去重後為 ${WORDS.length} 個學習單位，分成 ${SERIES.length} 個系列。系列採規則分類＋指定字抽查，未宣稱逐字人工校對；不確定拆解標待確認。發現錯誤可回報修正。舊版遊戲保留在 <a href="legacy-v1.2.html">legacy-v1.2.html</a>。</p></div>`;
+    <p>${APP_VERSION}。來源清單共 2,027 項目，去重後為 ${WORDS.length} 個學習單位，分成 ${SERIES.length} 個系列。系列採規則分類＋指定字抽查，未宣稱逐字人工校對；不確定拆解標待確認。發現錯誤可回報修正。舊版遊戲保留在 <a href="legacy-v1.2.html">legacy-v1.2.html</a>。</p></div>`;
   document.getElementById('save-names').onclick=()=>{
     settings.names.grade1=document.getElementById('name1').value.trim()||'孩子 1';
     settings.names.grade3=document.getElementById('name3').value.trim()||'孩子 2';
