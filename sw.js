@@ -1,5 +1,5 @@
-const CACHE = 'phonics-series-trainer-v3.5.3';
-const ASSETS = ['./', './index.html', './assets/styles.css?v=3.5.3', './assets/app.js?v=3.5.3', './assets/words.js?v=3.5.3', './assets/series.js?v=3.5.3', './legacy-v1.2.html', './assets/icon.svg', './manifest.webmanifest'];
+const CACHE = 'phonics-series-trainer-v3.5.4';
+const ASSETS = ['./', './index.html', './assets/styles.css?v=3.5.4', './assets/app.js?v=3.5.4', './assets/words.js?v=3.5.4', './assets/series.js?v=3.5.4', './legacy-v1.2.html', './assets/icon.svg', './manifest.webmanifest'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

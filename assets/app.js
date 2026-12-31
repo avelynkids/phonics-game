@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION='V3.5.3';
+const APP_VERSION='V3.5.4';
 const PLAYER_IDS=['grade1','grade3','player3','player4'];
 const PLAYER_ICONS={grade1:'🌱',grade3:'⭐',player3:'🚀',player4:'🎯'};
 const WORDS = window.WORDS || [];
@@ -29,8 +29,7 @@ function loadSettings(){
     if(['小一孩子','孩子 1'].includes(settings.names.grade1))settings.names.grade1='挑戰者 1';
     if(['小三孩子','孩子 2'].includes(settings.names.grade3))settings.names.grade3='挑戰者 2';
     settings.players=Array.isArray(saved.players)?[...new Set(saved.players.filter(id=>PLAYER_IDS.includes(id)))].slice(0,4):['grade1'];
-    if(!settings.players.length)settings.players=['grade1'];
-    if(!settings.players.includes(settings.child))settings.child=settings.players[0];
+    if(!settings.players.includes(settings.child))settings.child=settings.players[0]||null;
     return settings;
   } catch { return defaults; }
 }
@@ -43,15 +42,15 @@ function addPlayer(){
 }
 async function deletePlayer(id){
   const name=settings.names[id];
-  const last=settings.players.length<=1;
-  if(!confirm('確定刪除「'+name+'」嗎？他的學習進度和錄音會一起刪除，無法復原。'+(last?'刪除後會重新建立一位全新的挑戰者 1。':'')))return false;
-  for(const r of [...progress.values()]){ if(r.child===id){ await idb('progress','readwrite',st=>st.delete(r.key)); progress.delete(r.key); } }
-  const recs=await idb('recordings','readonly',st=>st.getAll());
-  for(const r of recs){ if(r.child===id)await idb('recordings','readwrite',st=>st.delete(r.key)); }
+  try{
+    for(const r of [...progress.values()]){ if(r.child===id){ progress.delete(r.key); try{ await idb('progress','readwrite',st=>st.delete(r.key)); }catch{} } }
+    try{ const recs=await idb('recordings','readonly',st=>st.getAll());
+      for(const r of recs){ if(r.child===id){ try{ await idb('recordings','readwrite',st=>st.delete(r.key)); }catch{} } }
+    }catch{}
+  }catch{}
   settings.players=settings.players.filter(x=>x!==id);
   const idx=PLAYER_IDS.indexOf(id); settings.names[id]='挑戰者 '+(idx+1);
-  if(!settings.players.length)settings.players=[PLAYER_IDS[0]];
-  if(settings.child===id||!settings.players.includes(settings.child))settings.child=settings.players[0];
+  if(settings.child===id||!settings.players.includes(settings.child))settings.child=settings.players[0]||null;
   saveSettings(); toast('已刪除'+name); return true;
 }
 function today(offset=0){ const d=new Date(); d.setDate(d.getDate()+offset); return d.toISOString().slice(0,10); }
@@ -353,6 +352,13 @@ async function playMine(child,id){
 const app=document.getElementById('app');
 function renderHome(){
   currentView='home';
+  if(!settings.players.length||!settings.child){
+    app.innerHTML=`<section class="hero"><div style="font-size:64px">🌈</div><h1>背單字系列訓練器</h1>
+    <p>一次學一個系列：先拆解、先聽先想，再拼字、懂意思、放進日常句。</p><p class="muted small">${APP_VERSION}</p></section>
+    <div class="card center"><h2>目前沒有挑戰者</h2><p class="muted">請到家長區新增挑戰者，最多 4 位。</p>
+    <button class="primary big" data-nav="parent">到家長區新增</button></div>`;
+    bindNav(); return;
+  }
   const child=settings.child, st=childStats(child);
   app.innerHTML=`
   <section class="hero"><div style="font-size:64px">🌈</div><h1>背單字系列訓練器</h1>
@@ -420,6 +426,7 @@ function buildSession(child){
   return {child,tasks,index:0,correct:0,answered:0,startedAt:Date.now(),groupTitle:group?group.title:'混合複習',newCount,reviewCount:reviews.length};
 }
 function startSession(){
+  if(!settings.child){ toast('請先到家長區新增挑戰者'); return; }
   session=buildSession(settings.child);
   if(!session.tasks.length){ app.innerHTML=`<div class="card center"><h2>🎉 今天的任務完成了</h2><p>沒有到期的複習，也已經跑完整張地圖。休息一下，明天再來。</p><button class="primary big" data-nav="map">查看系列地圖</button><button class="ghost big" data-nav="home">回首頁</button></div>`; bindNav(); return; }
   renderTask();
@@ -723,7 +730,7 @@ function renderParent(){
   app.innerHTML=`<h2>👨‍👩‍👧 家長區</h2>${rows}
   <div class="card"><h3>挑戰者名字（${settings.players.length}／4 位）</h3>
     ${settings.players.map((c,i)=>`<p><label class="field-label" for="name-${c}">挑戰者 ${i+1} 名字</label><input id="name-${c}" value="${esc(settings.names[c])}"> <button class="danger" data-del-player="${c}">刪除這位挑戰者</button></p>`).join('')}
-    <p class="muted small">刪除挑戰者會一起刪除他的學習進度和錄音，無法復原；只剩 1 位時刪除，會重新建立一位全新的挑戰者 1。</p>
+    <p class="muted small">刪除挑戰者會一起刪除他的學習進度和錄音，無法復原。按「刪除這位挑戰者」後，再按一次「確定刪除」才會真的刪除；全部刪完也可以，之後在家長區重新新增。</p>
     <div class="row"><button class="primary" id="save-names">儲存名字</button>${settings.players.length<4?'<button class="ghost" id="add-player-parent">＋ 新增挑戰者</button>':''}</div></div>
   <div class="card"><h3>備份與週報</h3>
     <p class="muted">匯出檔包含所有挑戰者的進度與答題紀錄，不含錄音。把檔案傳給 Muse，就能整理每週學習報表。上次備份：${settings.lastBackup?esc(settings.lastBackup.slice(0,10)):'尚未備份'}</p>
@@ -740,7 +747,12 @@ function renderParent(){
     saveSettings(); toast('名字已儲存'); renderParent();
   };
   const addParentBtn=document.getElementById('add-player-parent'); if(addParentBtn)addParentBtn.onclick=()=>{ if(addPlayer())renderParent(); };
-  app.querySelectorAll('[data-del-player]').forEach(b=>b.onclick=async()=>{ if(await deletePlayer(b.dataset.delPlayer))renderParent(); });
+  app.querySelectorAll('[data-del-player]').forEach(b=>b.onclick=async()=>{
+    if(b.dataset.armed!=='1'){ b.dataset.armed='1'; b.textContent='確定刪除？再按一次';
+      setTimeout(()=>{ if(b.isConnected){ b.dataset.armed=''; b.textContent='刪除這位挑戰者'; } },5000); return; }
+    b.disabled=true; b.textContent='刪除中…';
+    if(await deletePlayer(b.dataset.delPlayer))renderParent();
+  });
   document.getElementById('export').onclick=exportData;
   document.getElementById('import').onchange=importData;
   document.getElementById('clear-rec').onclick=async()=>{
