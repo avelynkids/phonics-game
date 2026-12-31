@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION='V3.3.0';
+const APP_VERSION='V3.3.1';
 const WORDS = window.WORDS || [];
 const SERIES = window.SERIES || [];
 const SERIES_TEMPLATES = window.SERIES_TEMPLATES || [];
@@ -166,29 +166,24 @@ function isInAppBrowser(){
   return /FBAN|FBAV|Instagram|Line\/|MicroMessenger|Twitter|TikTok/i.test(navigator.userAgent||'');
 }
 function recordingSupportNote(){
-  if(isInAppBrowser())return '你現在可能在 App 內建瀏覽器，麥克風常被擋住。請複製連結，改用 Safari 或 Chrome 開啟；也可以上傳手機錄好的音檔，或先用跟讀練習。';
+  if(isInAppBrowser())return '你現在可能在 App 內建瀏覽器，麥克風常被擋住。請複製連結，改用 Safari 或 Chrome 開啟；也可以上傳手機錄好的音檔，或上傳手機錄好的音檔。';
   if(!window.isSecureContext)return '目前不是安全連線，瀏覽器不會開放麥克風。請用 Safari 或 Chrome 開啟 https 連結。';
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return '這個瀏覽器沒有開放麥克風。請改用 Safari 或 Chrome 開啟連結，也可以上傳手機錄好的音檔，或先用跟讀練習。';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return '這個瀏覽器沒有開放麥克風。請改用 Safari 或 Chrome 開啟連結，也可以上傳手機錄好的音檔，或上傳手機錄好的音檔。';
   return '最長 5 秒，只保留最新一段，存在這台裝置，不會上傳。錄音中可再按一次停止。';
 }
 async function recordingHtml(child,w){
   const r=await getRecording(child,w.id);
   return `<div class="card" style="background:#fdf2f8">
-    <h3>🎤 我的錄音／跟讀</h3>
+    <h3>🎤 我的錄音</h3>
     <p class="muted small">${recordingSupportNote()}</p>
     <div class="row">
       <button class="pink" data-act="record" data-id="${w.id}">● 開始錄音</button>
       <button data-act="play-mine" data-id="${w.id}" ${r?'':'disabled'}>▶ 聽我的</button>
       <button data-act="play-std" data-id="${w.id}">🔊 標準發音</button>
-      <button data-act="shadow" data-id="${w.id}">🗣️ 跟讀練習</button>
       <label class="ghost" style="border-radius:16px;padding:14px;text-align:center;font-weight:700;cursor:pointer">📁 上傳錄音檔<input type="file" id="rec-upload" accept="audio/*" hidden></label>
       <button class="danger" data-act="del-rec" data-id="${w.id}" ${r?'':'disabled'}>刪除錄音</button>
     </div>
-    <div class="row" id="shadow-actions" style="display:none;margin-top:10px">
-      <button class="green" data-act="shadow-good" data-id="${w.id}">唸得像</button>
-      <button data-act="shadow-again" data-id="${w.id}">還要再練</button>
-    </div>
-    <p class="small" id="rec-status">${r?'已保存一段錄音（'+esc(r.savedAt.slice(0,10))+'）':'還沒有錄音；也可以先按「跟讀練習」，不用錄音也能練。'}</p>
+    <p class="small" id="rec-status">${r?'已保存一段錄音（'+esc(r.savedAt.slice(0,10))+'）':'還沒有錄音。'}</p>
     <details class="small"><summary><b>錄音沒反應怎麼辦？</b></summary>
       <p class="muted">請先用 Safari 或 Chrome 開啟這個 https 連結，不要在其他 App 內建瀏覽器裡錄。若跳出麥克風詢問請按允許；若曾按不允許，請到瀏覽器網站設定把麥克風改為允許，再重新整理。主畫面 App 每次重新開啟可能都會再問一次麥克風權限。若還是不行，可先用手機「語音備忘錄／錄音機」錄好，再按「上傳錄音檔」存進這個單字。</p>
       <p><button data-act="copy-link">複製連結到 Safari／Chrome 開啟</button></p>
@@ -204,11 +199,11 @@ async function saveRecording(child,w,blob,btn,status){
 }
 function recordingErrorMessage(err){
   const name=err&&err.name?err.name:'';
-  if(name==='NotAllowedError'||name==='SecurityError')return '麥克風被擋住了。請用 Safari 開啟連結，按允許麥克風；若曾按不允許，請到 Safari 網站設定把麥克風改為允許後重新整理。也可以先用跟讀練習。';
-  if(name==='NotFoundError'||name==='OverconstrainedError')return '找不到可用麥克風。請確認裝置麥克風正常，或先用跟讀練習。';
-  if(name==='NotReadableError')return '麥克風可能被其他 App 占用。請關閉其他錄音／通話 App 後再試，或先用跟讀練習。';
-  if(err&&err.message==='empty-recording')return '沒有錄到聲音，請靠近麥克風再試一次，或先用跟讀練習。';
-  return '這台裝置目前無法錄音'+(name?'（'+name+'）':'')+'。請改用 Safari 開啟連結再試，或先用跟讀練習，不影響學習。';
+  if(name==='NotAllowedError'||name==='SecurityError')return '麥克風被擋住了。請用 Safari 開啟連結，按允許麥克風；若曾按不允許，請到 Safari 網站設定把麥克風改為允許後重新整理。也可以上傳手機錄好的音檔。';
+  if(name==='NotFoundError'||name==='OverconstrainedError')return '找不到可用麥克風。請確認裝置麥克風正常，或上傳手機錄好的音檔。';
+  if(name==='NotReadableError')return '麥克風可能被其他 App 占用。請關閉其他錄音／通話 App 後再試，或上傳手機錄好的音檔。';
+  if(err&&err.message==='empty-recording')return '沒有錄到聲音，請靠近麥克風再試一次，或上傳手機錄好的音檔。';
+  return '這台裝置目前無法錄音'+(name?'（'+name+'）':'')+'。請改用 Safari 開啟連結再試，或上傳手機錄好的音檔，不影響學習。';
 }
 function downsampleAudio(buffer,inputRate,outputRate=16000){
   if(outputRate>=inputRate)return buffer;
@@ -276,7 +271,7 @@ async function startRecording(child,w,btn){
     try{mediaRecorder=new MediaRecorder(stream,{mimeType});}
     catch{await recordWavFallback(stream,child,w,btn,status);return;}
     mediaRecorder.ondataavailable=e=>{if(e.data.size)recChunks.push(e.data);};
-    mediaRecorder.onerror=()=>{if(status)status.textContent='錄音中斷，請再試一次，或先用跟讀練習。';};
+    mediaRecorder.onerror=()=>{if(status)status.textContent='錄音中斷，請再試一次，或上傳手機錄好的音檔。';};
     mediaRecorder.onstop=async()=>{
       activeRecording=null; clearTimeout(recTimer); stream.getTracks().forEach(t=>t.stop());
       const blob=new Blob(recChunks,{type:mediaRecorder.mimeType||mimeType});
@@ -301,26 +296,6 @@ async function playMine(child,id){
   currentAudio=new Audio(url);
   currentAudio.onended=()=>URL.revokeObjectURL(url);
   currentAudio.play().catch(()=>{URL.revokeObjectURL(url);toast('錄音播放失敗，請重新錄一次');});
-}
-function shadowPractice(w){
-  const status=document.getElementById('rec-status');
-  const actions=document.getElementById('shadow-actions');
-  speak(w.w,0.75);
-  if(status)status.textContent='先聽標準發音，跟著大聲唸一次。唸完後，自己判斷像不像。';
-  if(actions)actions.style.display='flex';
-}
-async function saveShadowResult(child,w,good){
-  const r=await ensureRec(child,w.id);
-  r.shadowGood=(r.shadowGood||0)+(good?1:0);
-  r.shadowAgain=(r.shadowAgain||0)+(good?0:1);
-  r.lastShadow=today();
-  if(!r.seen){r.seen=1;r.last=today();}
-  await saveRec(r);
-  const status=document.getElementById('rec-status');
-  const actions=document.getElementById('shadow-actions');
-  if(actions)actions.style.display='none';
-  if(status)status.textContent=good?'很好，已經記錄這次跟讀。可以按「下一個單字」繼續。':'沒關係，已經記錄還要再練。先聽標準發音，再跟讀一次。';
-  if(!good)speak(w.w,0.65);
 }
 
 // Views
@@ -503,9 +478,6 @@ function bindRecording(w){
     if(act==='record')startRecording(child,w,b);
     if(act==='play-mine')playMine(child,w.id);
     if(act==='play-std')speak(w.w);
-    if(act==='shadow')shadowPractice(w);
-    if(act==='shadow-good')await saveShadowResult(child,w,true);
-    if(act==='shadow-again')await saveShadowResult(child,w,false);
     if(act==='del-rec'){ await idb('recordings','readwrite',s=>s.delete(key(child,w.id))); toast('錄音已刪除'); renderTaskRefresh(w); }
     if(act==='copy-link'){
       const url=location.href.split('?')[0].split('#')[0];

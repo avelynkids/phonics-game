@@ -1,5 +1,8 @@
 # Changelog
 
+## V3.3.1 — 2026-12-31
+- Removed shadowing practice per user request; recording and upload-audio fallback remain.
+
 ## V3.3.0 — 2026-12-31
 - Phone recording help: in-app-browser detection, copy-link button for Safari/Chrome, simpler microphone request, and upload-audio fallback for recordings made with the phone recorder.
 - Network-first service worker and versioned assets so phones update instead of staying on old cached code; visible version label added.
