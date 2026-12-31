@@ -1,5 +1,9 @@
 # Changelog
 
+## V3.4.0 — 2026-12-31
+- Added Chinese text-to-speech for each word's Chinese meaning and example-sentence translation using the device zh-TW voice, alongside English word, collocation, and sentence playback. Chinese playback appears only after the answer is revealed.
+- Removed backend labels and generic frame-legend explanations from learner-facing word pages.
+
 ## V3.3.2 — 2026-12-31
 - Removed shadowing practice and upload-audio fallback per user request; in-page recording, replay, and delete remain.
 

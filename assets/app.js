@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION='V3.3.2';
+const APP_VERSION='V3.4.0';
 const WORDS = window.WORDS || [];
 const SERIES = window.SERIES || [];
 const SERIES_TEMPLATES = window.SERIES_TEMPLATES || [];
@@ -35,13 +35,34 @@ function today(offset=0){ const d=new Date(); d.setDate(d.getDate()+offset); ret
 function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2600); }
 function shuffle(a){ a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
-function speak(text, rate=0.85){
+let warnedNoChineseVoice=false;
+function pickVoice(lang){
+  const voices=speechSynthesis.getVoices();
+  if(/^zh/i.test(lang)){
+    return voices.find(v=>/^zh[-_]TW/i.test(v.lang))
+      ||voices.find(v=>/^zh[-_]Hant/i.test(v.lang))
+      ||voices.find(v=>/^zh/i.test(v.lang))
+      ||null;
+  }
+  return voices.find(v=>/^en[-_]US/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang))||null;
+}
+function speak(text, rate=0.85, lang='en-US'){
   try{
     speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(text); u.lang='en-US'; u.rate=rate;
-    const v=speechSynthesis.getVoices().find(v=>/^en[-_]US/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));
-    if(v)u.voice=v; speechSynthesis.speak(u);
+    const u=new SpeechSynthesisUtterance(text); u.lang=lang; u.rate=rate;
+    const v=pickVoice(lang);
+    if(v)u.voice=v;
+    else if(/^zh/i.test(lang)&&speechSynthesis.getVoices().length&&!warnedNoChineseVoice){
+      warnedNoChineseVoice=true;
+      toast('這台裝置沒有中文語音，請在系統設定下載台灣中文語音');
+    }
+    speechSynthesis.speak(u);
   }catch{ toast('這台裝置目前無法播放發音'); }
+}
+function speakZh(text){ speak(text,0.9,'zh-TW'); }
+if('speechSynthesis' in window){
+  speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
 }
 
 // IndexedDB
@@ -121,11 +142,11 @@ function currentSeriesGroup(child){
 function stateLabel(r){
   if(!r||!r.seen) return '還沒學';
   if(r.status==='mastered'&&r.correctDays&&r.correctDays.length>=3) return '延遲複習仍能想起';
-  if(r.status==='known') return '會讀會拼懂意思（待延遲確認）';
+  if(r.status==='known') return '會讀會拼懂意思';
   if((r.errors&&r.errors.spell||0)>(r.errors&&r.errors.listen||0)&&r.wrong>0) return '認意思不會拼';
   if((r.errors&&r.errors.listen||0)>0&&r.correct>0) return '會拼但聽辨不穩';
   if(r.status==='unstable') return '學過但不穩';
-  if(r.status==='pending') return '待確認';
+  if(r.status==='pending') return '待再次確認';
   return '看過不熟';
 }
 
@@ -147,16 +168,24 @@ function segment(word){
 function framesHtml(w){
   return `<div class="frames" aria-label="${esc(w.w)}">${segment(w.w).map(s=>`<span class="frame ${s.cls}">${esc(s.t)}</span>`).join('')}</div>`;
 }
+function displayRule(rule){
+  if(!rule||rule==='用搭配與日常句理解意思，不只背中文。') return '';
+  return rule
+    .replace('，特殊字粉紅標示','')
+    .replace('，特殊字特別標示','')
+    .replace('刪除線字母不發音，','有些字母不發音，');
+}
 function ruleNote(w){
-  const m=meta(w); if(m.special) return '⭐ '+m.special;
+  const m=meta(w);
+  if(m.special) return '⭐ '+m.special.replace(/^不可硬拆：/,'');
   const lower=w.w.toLowerCase();
   if(SPECIAL.has(w.w)) return '⭐ 特殊發音：不要只看字母猜，記住整個字的聲音。';
   if(lower.includes('th')) return 'th 有兩種聲音：think 是輕聲，mother 是震動聲，聽完整單字分辨。';
-  if(lower.includes('ea')) return 'ea 有不同聲音：eat 和 bread 不一樣，粉紅框要特別注意。';
+  if(lower.includes('ea')) return 'ea 有不同聲音：eat 和 bread 不一樣。';
   if(lower.includes('oo')) return 'oo 有長短兩種：moon 和 book 不一樣。';
   if(lower.includes('ow')) return 'ow 有兩種聲音：snow 和 cow 不一樣。';
   if(/[aeiou][^aeiou]e$/.test(lower)) return 'Magic e：最後的 e 不發音，卻讓前面的母音變長。';
-  return `${m.rule||('自然發音階段：'+(STAGE_NAMES[w.stage]||'綜合練習'))} 黃框是字母組合，粉紅框是特殊發音，刪除線是不發音字母。`;
+  return displayRule(m.rule);
 }
 
 // Recording
@@ -179,7 +208,7 @@ async function recordingHtml(child,w){
     <div class="row">
       <button class="pink" data-act="record" data-id="${w.id}">● 開始錄音</button>
       <button data-act="play-mine" data-id="${w.id}" ${r?'':'disabled'}>▶ 聽我的</button>
-      <button data-act="play-std" data-id="${w.id}">🔊 標準發音</button>
+      <button data-act="play-std" data-id="${w.id}">🔊 英文標準發音</button>
       <button class="danger" data-act="del-rec" data-id="${w.id}" ${r?'':'disabled'}>刪除錄音</button>
     </div>
     <p class="small" id="rec-status">${r?'已保存一段錄音（'+esc(r.savedAt.slice(0,10))+'）':'還沒有錄音。'}</p>
@@ -191,7 +220,7 @@ async function recordingHtml(child,w){
 async function saveRecording(child,w,blob,btn,status){
   if(!blob||!blob.size)throw new Error('empty-recording');
   await idb('recordings','readwrite',s=>s.put({key:key(child,w.id),child,id:w.id,blob,savedAt:new Date().toISOString()}));
-  if(status)status.textContent='錄音已保存，可以按「聽我的」重播，再和標準發音比較。';
+  if(status)status.textContent='錄音已保存，可以按「聽我的」重播，再和英文標準發音比較。';
   toast('錄音保存好了');
   document.querySelectorAll('[data-act="play-mine"],[data-act="del-rec"]').forEach(b=>b.disabled=false);
   if(btn){btn.disabled=false;btn.textContent='● 重新錄音';}
@@ -314,7 +343,7 @@ function renderHome(){
   ${(()=>{const g=currentSeriesGroup(child); if(!g)return '<div class="card center"><h2>全部系列已跑過</h2><p class="muted">之後以到期複習與混合回想鞏固。</p></div>';
     const seen=g.wordIds.filter(id=>{const r=rec(child,id);return r&&r.seen>0;}).length;
     return `<div class="card"><span class="tag">${esc(g.phase)}</span><span class="tag">${esc(g.category)}</span>
-    <h2>目前系列：${esc(g.title)}</h2><p>${esc(g.rule)}</p>
+    <h2>目前系列：${esc(g.title)}</h2>${displayRule(g.rule)?`<p>${esc(displayRule(g.rule))}</p>`:''}
     <div class="progress-line"><span>系列進度</span><span>${seen}／${g.wordIds.length} 字</span></div>
     <div class="bar"><i style="width:${g.wordIds.length?seen/g.wordIds.length*100:0}%"></i></div>
     <p class="muted small">不分年級，依自己的進度學習。這一輪建議新增 ${adaptiveNewCount(child,st.due)} 字，系統會依答對狀況、到期複習與弱字自動調整。今日約 60–70% 目前系列、30–40% 舊系列混合；沒有舊字時先全做目前系列。</p>
@@ -415,14 +444,16 @@ function renderWordComplete(w){
     <div style="font-size:64px">✅</div><h2>這個單字學完了</h2>
     ${framesHtml(w)}
     <p style="font-size:22px"><b>${esc(w.w)}</b>・${esc(w.zh)}</p>
-    <p><b>搭配：</b>${esc(w.phrase)} <button data-say-complete="${esc(w.phrase)}">🔊</button></p>
-    <p><b>例句：</b>${esc(w.sentence)} <button data-say-complete="${esc(w.sentence)}">🔊</button><br><span class="muted">${esc(w.sz)}</span></p>
+    <div class="row"><button data-say-complete-en="${esc(w.w)}">🔊 聽英文單字</button><button data-say-complete-zh="${esc(w.zh)}">🔊 聽中文意思</button></div>
+    <p><b>搭配：</b>${esc(w.phrase)} <button data-say-complete-en="${esc(w.phrase)}">🔊 英文</button></p>
+    <p><b>例句：</b>${esc(w.sentence)} <button data-say-complete-en="${esc(w.sentence)}">🔊 英文</button><br><span class="muted">${esc(w.sz)}</span> <button data-say-complete-zh="${esc(w.sz)}">🔊 中文</button></p>
     <p class="muted">${hasNext?'準備好就直接學下一個，不用回首頁。':'這一輪做完了，可以直接繼續下一個單字。'}</p>
     <button class="green big" id="next-word">${hasNext?'下一個單字 →':'繼續學下一個單字 →'}</button>
     <button class="ghost big" data-nav="home">回首頁</button>
   </div>`;
   document.getElementById('next-word').onclick=()=>{ if(hasNext)nextTask(); else startSession(); };
-  app.querySelectorAll('[data-say-complete]').forEach(b=>b.onclick=()=>speak(b.dataset.sayComplete));
+  app.querySelectorAll('[data-say-complete-en]').forEach(b=>b.onclick=()=>speak(b.dataset.sayCompleteEn));
+  app.querySelectorAll('[data-say-complete-zh]').forEach(b=>b.onclick=()=>speakZh(b.dataset.sayCompleteZh));
   bindNav(); window.scrollTo(0,0);
 }
 function choiceTask(w,{title,prompt,field='zh',kind='meaning',onDone}){
@@ -453,20 +484,21 @@ function choiceTask(w,{title,prompt,field='zh',kind='meaning',onDone}){
 async function revealCard(w,{nextLabel='下一步',onNext}){
   const recHtml=await recordingHtml(session.child,w);
   app.innerHTML=`${sessionHeader()}<div class="card center">
-    <span class="tag">${esc(meta(w).category)}</span><span class="tag">${esc(primarySeries(w)?primarySeries(w).title:'系列待確認')}</span><span class="tag">主題：${esc(w.theme)}</span><span class="tag">${['','核心字','挑戰字','認識字'][w.level]}</span><span class="tag">${esc(w.pos)}</span>
+    <span class="tag">${esc(meta(w).category)}</span><span class="tag">${esc(primarySeries(w)?primarySeries(w).title:'系列')}</span><span class="tag">主題：${esc(w.theme)}</span><span class="tag">${['','核心字','挑戰字','認識字'][w.level]}</span><span class="tag">${esc(w.pos)}</span>
     ${framesHtml(w)}
     <h2 style="margin:4px">${esc(w.zh)}</h2>
-    <p>${esc(ruleNote(w))}</p>
-    <p class="small muted">拆解類型：${esc(meta(w).splitType)}${meta(w).splitType==='待確認'?'（不硬猜拆法）':''}・教材狀態：${esc(meta(w).reviewStatus)}</p>
+    ${ruleNote(w)?`<p>${esc(ruleNote(w))}</p>`:''}
     ${w.assoc?`<p>🧩 ${esc(w.assoc)}</p>`:''}
-    <p><b>搭配：</b>${esc(w.phrase)} <button data-say="${esc(w.phrase)}">🔊</button></p>
-    <p><b>日常句：</b>${esc(w.sentence)} <button data-say="${esc(w.sentence)}">🔊</button><br><span class="muted">${esc(w.sz)}</span></p>
-    <div class="row"><button class="primary" id="say-word">🔊 聽完整單字</button><button id="say-slow">🐢 慢慢聽</button></div>
+    <p><b>搭配：</b>${esc(w.phrase)} <button data-say-en="${esc(w.phrase)}">🔊 英文</button></p>
+    <p><b>日常句：</b>${esc(w.sentence)} <button data-say-en="${esc(w.sentence)}">🔊 英文</button><br><span class="muted">${esc(w.sz)}</span> <button data-say-zh="${esc(w.sz)}">🔊 中文</button></p>
+    <div class="row"><button class="primary" id="say-word">🔊 聽英文單字</button><button id="say-slow">🐢 慢慢聽英文</button><button id="say-zh">🔊 聽中文意思</button></div>
   </div>${recHtml}
   <button class="green big" id="next">${nextLabel}</button>`;
   document.getElementById('say-word').onclick=()=>speak(w.w);
   document.getElementById('say-slow').onclick=()=>speak(w.w,0.55);
-  app.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>speak(b.dataset.say));
+  document.getElementById('say-zh').onclick=()=>speakZh(w.zh);
+  app.querySelectorAll('[data-say-en]').forEach(b=>b.onclick=()=>speak(b.dataset.sayEn));
+  app.querySelectorAll('[data-say-zh]').forEach(b=>b.onclick=()=>speakZh(b.dataset.sayZh));
   bindRecording(w);
   document.getElementById('next').onclick=onNext;
   setTimeout(()=>speak(w.w),300);
@@ -548,7 +580,7 @@ function renderTask(){
           const r=await ensureRec(session.child,w.id);
           r.status=spellOk?'known':'pending'; r.due=today(spellOk?7:1); await saveRec(r);
           if(spellOk){ toast('已會，不完整重教，排入之後確認'); renderWordComplete(w); }
-          else { toast('認得意思但拼字待確認，只補拼字弱點'); revealCard(w,{nextLabel:'補好了，來用在句子裡',onNext:()=>sentenceTask(w,()=>renderWordComplete(w))}); }
+          else { toast('認得意思，只補拼字弱點'); revealCard(w,{nextLabel:'補好了，來用在句子裡',onNext:()=>sentenceTask(w,()=>renderWordComplete(w))}); }
         });
       }else{
         const r=await ensureRec(session.child,w.id); r.status='learning'; await saveRec(r);
@@ -576,7 +608,7 @@ function renderMap(){
   app.innerHTML=`<h2>🗺️ 系列地圖（${esc(settings.names[child])}）</h2>
   <div class="card"><div class="progress-line"><span>已跑過 ${st.seen}／${st.total}</span><span>真正記住 ${st.mastered}</span></div>
   <div class="bar"><i style="width:${st.seen/st.total*100}%"></i></div>
-  <p class="muted">用下拉選單選分類與系列，畫面保持整齊。同一個字可有次要系列標籤，但正式資料與進度只一份，不重複計新字。</p>
+  <p class="muted">用下拉選單選分類與系列，畫面保持整齊。</p>
   <p><b>目前系列：</b>${group?esc(group.title):'全部系列已跑過'}</p>
   <div class="row"><input id="search" placeholder="搜尋英文或中文" aria-label="搜尋英文或中文"><select id="filter" aria-label="篩選單字狀態">
     <option value="all">全部狀態</option><option value="seen">已跑過</option><option value="unseen">還沒跑到</option><option value="due">到期複習</option><option value="weak">需要補強</option>
@@ -636,17 +668,22 @@ async function showWord(id){
   const w=byId.get(id); const child=settings.child; const r=rec(child,id);
   const recHtml=await recordingHtml(child,w);
   app.innerHTML=`<button class="ghost" data-nav="map">← 回地圖</button>
-  <div class="card center"><span class="tag">${esc(meta(w).category)}</span><span class="tag">${esc(primarySeries(w)?primarySeries(w).title:'系列待確認')}</span><span class="tag">主題：${esc(w.theme)}</span><span class="tag">${['','核心字','挑戰字','認識字'][w.level]}</span><span class="tag">${esc(w.pos)}</span>
-  ${framesHtml(w)}<h2>${esc(w.zh)}</h2><p>${esc(ruleNote(w))}</p><p class="small muted">拆解類型：${esc(meta(w).splitType)}・教材狀態：${esc(meta(w).reviewStatus)}${meta(w).secondaryTemplates.length?'・次要標籤：'+esc(meta(w).secondaryTemplates.map(id=>templateById.get(id)?templateById.get(id).title:id).join('、')):''}</p>
+  <div class="card center"><span class="tag">${esc(meta(w).category)}</span><span class="tag">${esc(primarySeries(w)?primarySeries(w).title:'系列')}</span><span class="tag">主題：${esc(w.theme)}</span><span class="tag">${['','核心字','挑戰字','認識字'][w.level]}</span><span class="tag">${esc(w.pos)}</span>
+  ${framesHtml(w)}<h2>${esc(w.zh)}</h2>${ruleNote(w)?`<p>${esc(ruleNote(w))}</p>`:''}
   ${w.assoc?`<p>🧩 ${esc(w.assoc)}</p>`:''}
-  <p><b>搭配：</b>${esc(w.phrase)}</p><p><b>日常句：</b>${esc(w.sentence)}<br><span class="muted">${esc(w.sz)}</span></p>
-  <div class="row"><button class="primary" id="say">🔊 聽完整單字</button><button id="say-sent">🔊 聽句子</button></div>
-  <p class="muted small">${r&&r.seen?`狀態：${esc(stateLabel(r))}（${esc(r.status)}）・答對 ${r.correct}・答錯 ${r.wrong}・下次複習 ${esc(r.due||'-')}`:'還沒學到這個字'}</p></div>
+  <p><b>搭配：</b>${esc(w.phrase)} <button data-detail-en="${esc(w.phrase)}">🔊 英文</button></p>
+  <p><b>日常句：</b>${esc(w.sentence)} <button data-detail-en="${esc(w.sentence)}">🔊 英文</button><br><span class="muted">${esc(w.sz)}</span> <button data-detail-zh="${esc(w.sz)}">🔊 中文</button></p>
+  <div class="row"><button class="primary" id="say">🔊 聽英文單字</button><button id="say-zh-detail">🔊 聽中文意思</button><button id="say-sent">🔊 聽英文句子</button><button id="say-sent-zh">🔊 聽中文翻譯</button></div>
+  <p class="muted small">${r&&r.seen?`狀態：${esc(stateLabel(r))}・答對 ${r.correct}・答錯 ${r.wrong}・下次複習 ${esc(r.due||'-')}`:'還沒學到這個字'}</p></div>
   ${recHtml}
   ${(()=>{const pos=SERIES_ORDER.indexOf(id);const prevId=pos>0?SERIES_ORDER[pos-1]:null;const nextId=pos>=0&&pos<SERIES_ORDER.length-1?SERIES_ORDER[pos+1]:null;return `<div class="row"><button class="ghost" id="prev-word" ${prevId?'':'disabled'}>← 上一個單字</button><button class="green" id="next-word-detail" ${nextId?'':'disabled'}>${nextId?'下一個單字 →':'已經是最後一個字'}</button></div>`;})()}`;
   bindNav();
   document.getElementById('say').onclick=()=>speak(w.w);
+  document.getElementById('say-zh-detail').onclick=()=>speakZh(w.zh);
   document.getElementById('say-sent').onclick=()=>speak(w.sentence);
+  document.getElementById('say-sent-zh').onclick=()=>speakZh(w.sz);
+  app.querySelectorAll('[data-detail-en]').forEach(b=>b.onclick=()=>speak(b.dataset.detailEn));
+  app.querySelectorAll('[data-detail-zh]').forEach(b=>b.onclick=()=>speakZh(b.dataset.detailZh));
   const pos=SERIES_ORDER.indexOf(id);
   const prevBtn=document.getElementById('prev-word'); if(prevBtn&&pos>0)prevBtn.onclick=()=>showWord(SERIES_ORDER[pos-1]);
   const nextBtn=document.getElementById('next-word-detail'); if(nextBtn&&pos>=0&&pos<SERIES_ORDER.length-1)nextBtn.onclick=()=>showWord(SERIES_ORDER[pos+1]);
@@ -674,7 +711,7 @@ function renderParent(){
     <button class="danger" id="reset">重置全部進度</button></div>
     <p class="muted small">重置前請先匯出備份。錄音與進度只存在這台裝置，清除瀏覽器資料或換裝置前務必備份進度；錄音預設不進備份檔。</p></div>
   <div class="card"><h3>字庫說明</h3>
-    <p>${APP_VERSION}。來源清單共 2,027 項目，去重後為 ${WORDS.length} 個學習單位，分成 ${SERIES.length} 個系列。系列採規則分類＋指定字抽查，未宣稱逐字人工校對；不確定拆解標待確認。發現錯誤可回報修正。舊版遊戲保留在 <a href="legacy-v1.2.html">legacy-v1.2.html</a>。</p></div>`;
+    <p>${APP_VERSION}。來源清單共 2,027 項目，去重後為 ${WORDS.length} 個學習單位，分成 ${SERIES.length} 個系列。舊版遊戲保留在 <a href="legacy-v1.2.html">legacy-v1.2.html</a>。</p></div>`;
   document.getElementById('save-names').onclick=()=>{
     settings.names.grade1=document.getElementById('name1').value.trim()||'孩子 1';
     settings.names.grade3=document.getElementById('name3').value.trim()||'孩子 2';
