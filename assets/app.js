@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION='V3.5.1';
+const APP_VERSION='V3.5.2';
 const PLAYER_IDS=['grade1','grade3','player3','player4'];
 const PLAYER_ICONS={grade1:'🌱',grade3:'⭐',player3:'🚀',player4:'🎯'};
 const WORDS = window.WORDS || [];
@@ -40,6 +40,18 @@ function addPlayer(){
   if(!next){ toast('最多 4 位挑戰者'); return false; }
   settings.players.push(next); settings.child=next; saveSettings();
   toast('已新增'+settings.names[next]); return true;
+}
+async function deletePlayer(id){
+  if(settings.players.length<=1){ toast('至少保留 1 位挑戰者'); return false; }
+  const name=settings.names[id];
+  if(!confirm('確定刪除「'+name+'」嗎？他的學習進度和錄音會一起刪除，無法復原。'))return false;
+  for(const r of [...progress.values()]){ if(r.child===id){ await idb('progress','readwrite',st=>st.delete(r.key)); progress.delete(r.key); } }
+  const recs=await idb('recordings','readonly',st=>st.getAll());
+  for(const r of recs){ if(r.child===id)await idb('recordings','readwrite',st=>st.delete(r.key)); }
+  settings.players=settings.players.filter(x=>x!==id);
+  const idx=PLAYER_IDS.indexOf(id); settings.names[id]='挑戰者 '+(idx+1);
+  if(settings.child===id)settings.child=settings.players[0];
+  saveSettings(); toast('已刪除'+name); return true;
 }
 function today(offset=0){ const d=new Date(); d.setDate(d.getDate()+offset); return d.toISOString().slice(0,10); }
 function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -709,7 +721,8 @@ function renderParent(){
     <div class="stat"><b>${s.due}</b>到期複習</div><div class="stat"><b>${s.weak}</b>需要補強</div></div></div>`;}).join('');
   app.innerHTML=`<h2>👨‍👩‍👧 家長區</h2>${rows}
   <div class="card"><h3>挑戰者名字（${settings.players.length}／4 位）</h3>
-    ${settings.players.map((c,i)=>`<p><label class="field-label" for="name-${c}">挑戰者 ${i+1} 名字</label><input id="name-${c}" value="${esc(settings.names[c])}"></p>`).join('')}
+    ${settings.players.map((c,i)=>`<p><label class="field-label" for="name-${c}">挑戰者 ${i+1} 名字</label><input id="name-${c}" value="${esc(settings.names[c])}">${settings.players.length>1?` <button class="danger" data-del-player="${c}">刪除這位挑戰者</button>`:''}</p>`).join('')}
+    <p class="muted small">刪除挑戰者會一起刪除他的學習進度和錄音，無法復原；至少保留 1 位。</p>
     <div class="row"><button class="primary" id="save-names">儲存名字</button>${settings.players.length<4?'<button class="ghost" id="add-player-parent">＋ 新增挑戰者</button>':''}</div></div>
   <div class="card"><h3>備份與週報</h3>
     <p class="muted">匯出檔包含所有挑戰者的進度與答題紀錄，不含錄音。把檔案傳給 Muse，就能整理每週學習報表。上次備份：${settings.lastBackup?esc(settings.lastBackup.slice(0,10)):'尚未備份'}</p>
@@ -726,6 +739,7 @@ function renderParent(){
     saveSettings(); toast('名字已儲存'); renderParent();
   };
   const addParentBtn=document.getElementById('add-player-parent'); if(addParentBtn)addParentBtn.onclick=()=>{ if(addPlayer())renderParent(); };
+  app.querySelectorAll('[data-del-player]').forEach(b=>b.onclick=async()=>{ if(await deletePlayer(b.dataset.delPlayer))renderParent(); });
   document.getElementById('export').onclick=exportData;
   document.getElementById('import').onchange=importData;
   document.getElementById('clear-rec').onclick=async()=>{
