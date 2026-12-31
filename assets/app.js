@@ -1,0 +1,571 @@
+'use strict';
+const WORDS = window.WORDS || [];
+const SERIES = window.SERIES || [];
+const SERIES_TEMPLATES = window.SERIES_TEMPLATES || [];
+const WORD_SERIES = window.WORD_SERIES || {};
+const byId = new Map(WORDS.map(w => [w.id, w]));
+const seriesById = new Map(SERIES.map(x => [x.id, x]));
+const templateById = new Map(SERIES_TEMPLATES.map(x => [x.id, x]));
+const SERIES_ORDER = SERIES.flatMap(x => x.wordIds);
+const INTERVALS = [1, 3, 7, 14, 30, 60, 120, 240];
+const STAGE_NAMES = ['短母音基礎','子音組合','Magic e','母音組合','R 母音','雙母音','特殊發音','字尾家族'];
+const SPECIAL = new Set(['one','once','two','who','whole','eye','friend','people','Wednesday','island','listen','answer','busy','pretty','woman','women','sugar','sure','ocean','special','heart','should','would','could','through','thought','though','enough','cough','laugh','daughter','said','says','great','break','steak','blood','flood','move','prove','love','above','come','some','done','none','give','have','live','school','character','chemistry','chef','machine','know','knife','write','wrong','climb','comb','hour','honest','heir','debt','doubt','autumn','column','listen','castle','often','soften','sword','island','aisle','receipt','cupboard','Wednesday',"o'clock",'Mr.']);
+let db = null;
+let settings = loadSettings();
+let progress = new Map(); // key child:id
+let session = null;
+
+function loadSettings(){
+  try { return Object.assign({child:'grade1',names:{grade1:'小一孩子',grade3:'小三孩子'},lastBackup:null}, JSON.parse(localStorage.getItem('pa-settings')||'{}')); }
+  catch { return {child:'grade1',names:{grade1:'小一孩子',grade3:'小三孩子'},lastBackup:null}; }
+}
+function saveSettings(){ localStorage.setItem('pa-settings', JSON.stringify(settings)); }
+function today(offset=0){ const d=new Date(); d.setDate(d.getDate()+offset); return d.toISOString().slice(0,10); }
+function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2600); }
+function shuffle(a){ a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function speak(text, rate=0.85){
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text); u.lang='en-US'; u.rate=rate;
+    const v=speechSynthesis.getVoices().find(v=>/^en[-_]US/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));
+    if(v)u.voice=v; speechSynthesis.speak(u);
+  }catch{ toast('這台裝置目前無法播放發音'); }
+}
+
+// IndexedDB
+function openDb(){
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open('phonics-adventure',1);
+    req.onupgradeneeded=()=>{ const d=req.result; d.createObjectStore('progress',{keyPath:'key'}); d.createObjectStore('recordings',{keyPath:'key'}); };
+    req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error);
+  });
+}
+function idb(store,mode,fn){
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(store,mode); const req=fn(tx.objectStore(store));
+    req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error);
+    tx.onerror=()=>reject(tx.error);
+  });
+}
+async function loadProgress(){
+  const all=await idb('progress','readonly',s=>s.getAll());
+  progress=new Map(all.map(r=>[r.key,r]));
+}
+function key(child,id){ return child+':'+id; }
+function rec(child,id){ return progress.get(key(child,id))||null; }
+async function saveRec(r){ progress.set(r.key,r); await idb('progress','readwrite',s=>s.put(r)); }
+function blankRec(child,id){ return {key:key(child,id),child,id,status:'unseen',seen:0,correct:0,wrong:0,interval:0,due:null,last:null,correctDays:[],errors:{}}; }
+async function ensureRec(child,id){ let r=rec(child,id); if(!r){r=blankRec(child,id); await saveRec(r);} return r; }
+
+function childStats(child){
+  let seen=0,mastered=0,due=0,known=0,weak=0;
+  for(const w of WORDS){ const r=rec(child,w.id); if(!r) continue;
+    if(r.seen>0)seen++; if(r.status==='mastered')mastered++; if(r.status==='known')known++;
+    if(r.due&&r.due<=today()&&r.seen>0)due++; if(r.wrong>r.correct&&r.seen>0)weak++;
+  }
+  return {seen,mastered,due,known,weak,total:WORDS.length};
+}
+function nextUnseen(child,n){
+  const out=[];
+  for(const w of WORDS){ const r=rec(child,w.id); if(!r||r.seen===0){out.push(w); if(out.length>=n)break;} }
+  return out;
+}
+function dueWords(child,n){
+  return WORDS.filter(w=>{const r=rec(child,w.id); return r&&r.seen>0&&r.due&&r.due<=today();})
+    .sort((a,b)=>rec(child,a.id).due.localeCompare(rec(child,b.id).due)).slice(0,n);
+}
+function meta(w){ return WORD_SERIES[String(w.id)] || {primary:'',primaryTemplate:'',secondaryTemplates:[],category:'語意應用',rule:'',splitType:'待確認',special:'',reviewStatus:'規則分類待抽查'}; }
+function primarySeries(w){ return seriesById.get(meta(w).primary) || null; }
+function seriesProgress(child,series){
+  const ids=series?series.wordIds:[]; const seen=ids.filter(id=>{const r=rec(child,id);return r&&r.seen>0;}).length;
+  const retained=ids.filter(id=>{const r=rec(child,id);return r&&(r.status==='mastered'||r.status==='known');}).length;
+  return {seen,retained,total:ids.length};
+}
+function currentSeriesGroup(child){
+  for(let i=0;i<SERIES.length;i++){
+    const first=SERIES[i];
+    const hasUnseen=first.wordIds.some(id=>{const r=rec(child,id);return !r||r.seen===0;});
+    if(!hasUnseen) continue;
+    const group=[first];
+    // Grade 3 learns a 12-20 word series: pair two adjacent chunks of the same template when possible.
+    if(child==='grade3' && first.wordIds.length<12 && SERIES[i+1] && SERIES[i+1].templateId===first.templateId){
+      group.push(SERIES[i+1]);
+    }
+    const wordIds=group.flatMap(x=>x.wordIds);
+    return {series:group,wordIds,title:group.map(x=>x.title).join('＋'),category:first.category,phase:first.phase,rule:first.rule,templateId:first.templateId};
+  }
+  return null;
+}
+function stateLabel(r){
+  if(!r||!r.seen) return '還沒學';
+  if(r.status==='mastered'&&r.correctDays&&r.correctDays.length>=3) return '延遲複習仍能想起';
+  if(r.status==='known') return '會讀會拼懂意思（待延遲確認）';
+  if((r.errors&&r.errors.spell||0)>(r.errors&&r.errors.listen||0)&&r.wrong>0) return '認意思不會拼';
+  if((r.errors&&r.errors.listen||0)>0&&r.correct>0) return '會拼但聽辨不穩';
+  if(r.status==='unstable') return '學過但不穩';
+  if(r.status==='pending') return '待確認';
+  return '看過不熟';
+}
+
+// Phonics frames
+const PATTERNS=['eigh','ough','augh','tion','sion','cian','cial','tch','dge','igh','air','ear','eer','our','oar','oor','ch','sh','th','wh','ph','ck','ng','nk','qu','wr','kn','gn','mb','gh','ai','ay','ea','ee','oa','ow','ou','oi','oy','au','aw','ie','ei','ey','ar','er','ir','or','ur','oo','ui','ue','ew','oe'];
+function segment(word){
+  if(word.includes(' ')||word.includes('-')) return word.split(/([\s-])/).filter(Boolean).map(p=>({t:p,cls:/[\s-]/.test(p)?'':'rule'}));
+  const lower=word.toLowerCase(); const out=[]; let i=0;
+  const magicE=/[aeiou][^aeiou]e$/.test(lower)&&lower.length>3&&!['have','give','love','come','some','done','above','live'].includes(lower);
+  while(i<word.length){
+    if(magicE&&i===word.length-1){out.push({t:word[i],cls:'silent'});break;}
+    let matched=null;
+    for(const p of PATTERNS){ if(lower.startsWith(p,i)){matched=p;break;} }
+    if(matched){ out.push({t:word.slice(i,i+matched.length),cls:SPECIAL.has(word)?'special':'rule'}); i+=matched.length; }
+    else { out.push({t:word[i],cls:SPECIAL.has(word)&&/[aeiou]/i.test(word[i])?'special':''}); i++; }
+  }
+  return out;
+}
+function framesHtml(w){
+  return `<div class="frames" aria-label="${esc(w.w)}">${segment(w.w).map(s=>`<span class="frame ${s.cls}">${esc(s.t)}</span>`).join('')}</div>`;
+}
+function ruleNote(w){
+  const m=meta(w); if(m.special) return '⭐ '+m.special;
+  const lower=w.w.toLowerCase();
+  if(SPECIAL.has(w.w)) return '⭐ 特殊發音：不要只看字母猜，記住整個字的聲音。';
+  if(lower.includes('th')) return 'th 有兩種聲音：think 是輕聲，mother 是震動聲，聽完整單字分辨。';
+  if(lower.includes('ea')) return 'ea 有不同聲音：eat 和 bread 不一樣，粉紅框要特別注意。';
+  if(lower.includes('oo')) return 'oo 有長短兩種：moon 和 book 不一樣。';
+  if(lower.includes('ow')) return 'ow 有兩種聲音：snow 和 cow 不一樣。';
+  if(/[aeiou][^aeiou]e$/.test(lower)) return 'Magic e：最後的 e 不發音，卻讓前面的母音變長。';
+  return `${m.rule||('自然發音階段：'+(STAGE_NAMES[w.stage]||'綜合練習'))} 黃框是字母組合，粉紅框是特殊發音，刪除線是不發音字母。`;
+}
+
+// Recording
+let mediaRecorder=null, recChunks=[], recTimer=null, currentAudio=null;
+async function getRecording(child,id){ try{return await idb('recordings','readonly',s=>s.get(key(child,id)));}catch{return null;} }
+async function recordingHtml(child,w){
+  const r=await getRecording(child,w.id);
+  return `<div class="card" style="background:#fdf2f8">
+    <h3>🎤 我的錄音</h3>
+    <p class="muted small">最長 5 秒，只保留最新一段，存在這台裝置，不會上傳。</p>
+    <div class="row">
+      <button class="pink" data-act="record" data-id="${w.id}">● 開始錄音</button>
+      <button data-act="play-mine" data-id="${w.id}" ${r?'':'disabled'}>▶ 聽我的</button>
+      <button data-act="play-std" data-id="${w.id}">🔊 標準發音</button>
+      <button class="danger" data-act="del-rec" data-id="${w.id}" ${r?'':'disabled'}>刪除錄音</button>
+    </div><p class="small" id="rec-status">${r?'已保存一段錄音（'+esc(r.savedAt.slice(0,10))+'）':'還沒有錄音'}</p></div>`;
+}
+async function startRecording(child,w,btn){
+  const status=document.getElementById('rec-status');
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    recChunks=[]; mediaRecorder=new MediaRecorder(stream);
+    mediaRecorder.ondataavailable=e=>{if(e.data.size)recChunks.push(e.data);};
+    mediaRecorder.onstop=async()=>{
+      stream.getTracks().forEach(t=>t.stop()); clearTimeout(recTimer);
+      const blob=new Blob(recChunks,{type:mediaRecorder.mimeType||'audio/webm'});
+      try{
+        await idb('recordings','readwrite',s=>s.put({key:key(child,w.id),child,id:w.id,blob,savedAt:new Date().toISOString()}));
+        if(status)status.textContent='錄音已保存，可以按「聽我的」重播。';
+        toast('錄音保存好了');
+        document.querySelectorAll('[data-act="play-mine"],[data-act="del-rec"]').forEach(b=>b.disabled=false);
+      }catch{ if(status)status.textContent='錄音保存失敗，可能是空間不足；不影響繼續學習。'; }
+      if(btn){btn.disabled=false;btn.textContent='● 重新錄音';}
+    };
+    mediaRecorder.start();
+    if(status)status.textContent='錄音中…唸完會自動停止（最長 5 秒）';
+    if(btn){btn.disabled=true;btn.textContent='錄音中…';}
+    recTimer=setTimeout(()=>{if(mediaRecorder&&mediaRecorder.state==='recording')mediaRecorder.stop();},5000);
+  }catch{
+    if(status)status.textContent='無法使用麥克風，請家長檢查瀏覽器權限；可以先跳過錄音。';
+  }
+}
+async function playMine(child,id){
+  const r=await getRecording(child,id); if(!r){toast('還沒有錄音');return;}
+  if(currentAudio)currentAudio.pause();
+  currentAudio=new Audio(URL.createObjectURL(r.blob)); currentAudio.play().catch(()=>toast('錄音播放失敗'));
+}
+
+// Views
+const app=document.getElementById('app');
+function renderHome(){
+  const child=settings.child, st=childStats(child);
+  app.innerHTML=`
+  <section class="hero"><div style="font-size:64px">🌈</div><h1>背單字系列訓練器</h1>
+  <p>一次學一個系列：先拆解、先聽先想，再拼字、懂意思、放進日常句。</p></section>
+  <div class="grid">
+    ${['grade1','grade3'].map(c=>{const s=childStats(c);return `<button class="child card ${settings.child===c?'selected':''}" data-child="${c}">
+      ${c==='grade1'?'🐣':'🦊'} ${esc(settings.names[c])}<br>
+      <span class="small muted">已跑過 ${s.seen}／${s.total} ・ 真正記住 ${s.mastered} ・ 今天到期複習 ${s.due}</span></button>`;}).join('')}
+  </div>
+  ${(()=>{const g=currentSeriesGroup(child); if(!g)return '<div class="card center"><h2>全部系列已跑過</h2><p class="muted">之後以到期複習與混合回想鞏固。</p></div>';
+    const seen=g.wordIds.filter(id=>{const r=rec(child,id);return r&&r.seen>0;}).length;
+    return `<div class="card"><span class="tag">${esc(g.phase)}</span><span class="tag">${esc(g.category)}</span>
+    <h2>目前系列：${esc(g.title)}</h2><p>${esc(g.rule)}</p>
+    <div class="progress-line"><span>系列進度</span><span>${seen}／${g.wordIds.length} 字</span></div>
+    <div class="bar"><i style="width:${g.wordIds.length?seen/g.wordIds.length*100:0}%"></i></div>
+    <p class="muted small">${child==='grade1'?'小一每次新增 3–5 字，一個系列拆多次完成。':'小三每次新增 5–8 字，先盤點已會／不穩／新字／待確認。'}今日約 60–70% 目前系列、30–40% 舊系列混合；沒有舊字時先全做目前系列。</p>
+    <button class="ghost big" data-nav="map">查看系列地圖</button></div>`;})()}
+  <div class="card">
+    <div class="progress-line"><span>已跑過</span><span>${st.seen}／${st.total}</span></div>
+    <div class="bar"><i style="width:${st.total?st.seen/st.total*100:0}%"></i></div>
+    <div class="progress-line" style="margin-top:12px"><span>已真正記住</span><span>${st.mastered}</span></div>
+    <div class="bar"><i style="width:${st.total?st.mastered/st.total*100:0}%"></i></div>
+    <button class="primary big" id="start-today">▶ 開始今日系列訓練</button>
+    <p class="muted center">漏練不補債。${child==='grade3'?'小三已會的不完整重教，直接進應用與複習。':'小一慢慢學，一次一小步。'}</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>${st.due}</b>到期複習</div>
+    <div class="stat"><b>${st.known}</b>盤點已會</div>
+    <div class="stat"><b>${st.weak}</b>需要補強</div>
+    <div class="stat"><b>${st.total-st.seen}</b>還沒跑到</div>
+  </div>`;
+  app.querySelectorAll('[data-child]').forEach(b=>b.onclick=()=>{settings.child=b.dataset.child;saveSettings();renderHome();});
+  document.getElementById('start-today').onclick=startSession; bindNav();
+}
+
+function buildSession(child){
+  const group=currentSeriesGroup(child);
+  const dueAll=dueWords(child,999);
+  let newCount = child==='grade1' ? (dueAll.length>=8?3:4) : (dueAll.length>=10?5:7);
+  const freshIds=group ? group.wordIds.filter(id=>{const r=rec(child,id);return !r||r.seen===0;}) : [];
+  const fresh=freshIds.slice(0,newCount).map(id=>byId.get(id)).filter(Boolean);
+  newCount=fresh.length;
+  // Flexible 60-70% current series / 30-40% old-series mixed review.
+  let reviewTarget=newCount?Math.round(newCount*0.35/0.65):Math.min(12,dueAll.length);
+  if(dueAll.length>=8&&newCount) reviewTarget=Math.min(reviewTarget+1,Math.floor(newCount*2/3)); // shift toward 60/40, never below 60% current series when new words exist
+  const currentIds=new Set(group?group.wordIds:[]);
+  const oldDue=dueAll.filter(w=>!currentIds.has(w.id));
+  const oldSeen=WORDS.filter(w=>{const r=rec(child,w.id);return r&&r.seen>0&&!currentIds.has(w.id)&&!oldDue.includes(w);})
+    .sort((a,b)=>String(rec(child,a.id).due||'9999').localeCompare(String(rec(child,b.id).due||'9999')));
+  const reviews=[...oldDue,...oldSeen].slice(0,reviewTarget);
+  const tasks=[];
+  const newTasks=fresh.map(w=>({id:w.id,type:child==='grade3'?'diagnose':'learn',seriesId:meta(w).primary}));
+  const reviewTasks=reviews.map(w=>({id:w.id,type:'review',seriesId:meta(w).primary}));
+  // Interleave so old series are mixed in, not saved as a predictable block.
+  let ni=0,ri=0;
+  while(ni<newTasks.length||ri<reviewTasks.length){
+    if(ni<newTasks.length)tasks.push(newTasks[ni++]);
+    if(ni<newTasks.length)tasks.push(newTasks[ni++]);
+    if(ri<reviewTasks.length)tasks.push(reviewTasks[ri++]);
+  }
+  return {child,tasks,index:0,correct:0,answered:0,startedAt:Date.now(),groupTitle:group?group.title:'混合複習',newCount,reviewCount:reviews.length};
+}
+function startSession(){
+  session=buildSession(settings.child);
+  if(!session.tasks.length){ app.innerHTML=`<div class="card center"><h2>🎉 今天的任務完成了</h2><p>沒有到期的複習，也已經跑完整張地圖。休息一下，明天再來。</p><button class="primary" data-nav="home">回首頁</button></div>`; bindNav(); return; }
+  renderTask();
+}
+function optionsFor(w,field='zh'){
+  const pool=WORDS.filter(x=>x.id!==w.id&&x.level===w.level);
+  const picks=shuffle(pool).slice(0,3);
+  return shuffle([w,...picks]).map(x=>({id:x.id,label:field==='zh'?x.zh:x.w}));
+}
+function sessionHeader(){
+  return `<div class="progress-line"><span>${esc(settings.names[session.child])}・${esc(session.groupTitle||'今日系列')}</span><span>${session.index+1}／${session.tasks.length}</span></div>
+  <div class="bar"><i style="width:${session.index/session.tasks.length*100}%"></i></div>`;
+}
+async function markAnswer(w,ok,kind){
+  const r=await ensureRec(session.child,w.id);
+  r.seen++; r.last=today(); session.answered++; if(ok)session.correct++;
+  if(ok){
+    r.correct++;
+    if(!r.correctDays.includes(today()))r.correctDays.push(today());
+    r.interval=Math.min(r.interval+1,INTERVALS.length-1);
+    if(r.status==='unseen'||r.status==='pending')r.status='learning';
+    if(r.correctDays.length>=3&&r.interval>=3)r.status='mastered';
+  }else{
+    r.wrong++; r.errors[kind]=(r.errors[kind]||0)+1; r.interval=0;
+    if(r.status==='mastered'||r.status==='known')r.status='unstable';
+  }
+  r.due=today(INTERVALS[r.interval]);
+  await saveRec(r); return r;
+}
+function nextTask(){ session.index++; if(session.index>=session.tasks.length)renderDone(); else renderTask(); }
+function renderDone(){
+  const mins=Math.max(1,Math.round((Date.now()-session.startedAt)/60000));
+  app.innerHTML=`<div class="card center"><div style="font-size:72px">🏆</div><h2>今日任務完成！</h2>
+  <p>答對 ${session.correct}／${session.answered} 題，約 ${mins} 分鐘。</p>
+  <p class="muted">答錯的字會在對的時間回來，不用今天硬背。</p>
+  <button class="primary big" data-nav="home">回首頁</button></div>`; bindNav();
+}
+function choiceTask(w,{title,prompt,field='zh',kind='meaning',onDone}){
+  const opts=optionsFor(w,field);
+  app.innerHTML=`${sessionHeader()}<div class="card center"><h2>${title}</h2><p class="muted">${prompt}</p>
+  <button class="primary listen" id="listen">🔊 聽發音</button>
+  <div class="options">${opts.map(o=>`<button data-opt="${o.id}">${esc(o.label)}</button>`).join('')}</div>
+  <div class="feedback" id="fb"></div></div>`;
+  document.getElementById('listen').onclick=()=>speak(w.w);
+  setTimeout(()=>speak(w.w),350);
+  let attempts=0;
+  app.querySelectorAll('[data-opt]').forEach(b=>b.onclick=async()=>{
+    const ok=Number(b.dataset.opt)===w.id;
+    if(!ok&&attempts<2){
+      attempts++; b.disabled=true; b.classList.add('wrong'); speak(w.w,attempts===1?0.85:0.55);
+      document.getElementById('fb').innerHTML=attempts===1
+        ? '<span class="bad">先聽聲音提示，再想一次。</span>'
+        : `<span class="bad">字母提示：開頭是 ${esc(w.w.slice(0,Math.min(2,w.w.length)))}…，再選一次。</span>`;
+      return;
+    }
+    app.querySelectorAll('[data-opt]').forEach(x=>{x.disabled=true; if(Number(x.dataset.opt)===w.id)x.classList.add('correct');});
+    if(!ok)b.classList.add('wrong');
+    document.getElementById('fb').innerHTML=ok?'<span class="good">答對了！⭐</span>':`<span class="bad">正確答案是 ${esc(field==='zh'?w.zh:w.w)}，這個字會再回來複習。</span>`;
+    await markAnswer(w,ok&&attempts===0,kind);
+    setTimeout(()=>onDone(ok),1100);
+  });
+}
+async function revealCard(w,{nextLabel='下一步',onNext}){
+  const recHtml=await recordingHtml(session.child,w);
+  app.innerHTML=`${sessionHeader()}<div class="card center">
+    <span class="tag">${esc(meta(w).category)}</span><span class="tag">${esc(primarySeries(w)?primarySeries(w).title:'系列待確認')}</span><span class="tag">主題：${esc(w.theme)}</span><span class="tag">${['','核心字','挑戰字','認識字'][w.level]}</span><span class="tag">${esc(w.pos)}</span>
+    ${framesHtml(w)}
+    <h2 style="margin:4px">${esc(w.zh)}</h2>
+    <p>${esc(ruleNote(w))}</p>
+    <p class="small muted">拆解類型：${esc(meta(w).splitType)}${meta(w).splitType==='待確認'?'（不硬猜拆法）':''}・教材狀態：${esc(meta(w).reviewStatus)}</p>
+    ${w.assoc?`<p>🧩 ${esc(w.assoc)}</p>`:''}
+    <p><b>搭配：</b>${esc(w.phrase)} <button data-say="${esc(w.phrase)}">🔊</button></p>
+    <p><b>日常句：</b>${esc(w.sentence)} <button data-say="${esc(w.sentence)}">🔊</button><br><span class="muted">${esc(w.sz)}</span></p>
+    <div class="row"><button class="primary" id="say-word">🔊 聽完整單字</button><button id="say-slow">🐢 慢慢聽</button></div>
+  </div>${recHtml}
+  <button class="green big" id="next">${nextLabel}</button>`;
+  document.getElementById('say-word').onclick=()=>speak(w.w);
+  document.getElementById('say-slow').onclick=()=>speak(w.w,0.55);
+  app.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>speak(b.dataset.say));
+  bindRecording(w);
+  document.getElementById('next').onclick=onNext;
+  setTimeout(()=>speak(w.w),300);
+}
+function bindRecording(w){
+  app.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{
+    const act=b.dataset.act;
+    if(act==='record')startRecording(session?session.child:settings.child,w,b);
+    if(act==='play-mine')playMine(session?session.child:settings.child,w.id);
+    if(act==='play-std')speak(w.w);
+    if(act==='del-rec'){ await idb('recordings','readwrite',s=>s.delete(key(session?session.child:settings.child,w.id))); toast('錄音已刪除'); renderTaskRefresh(w); }
+  });
+}
+function renderTaskRefresh(w){ if(session)renderTask(); else showWord(w.id); }
+function spellTask(w,onDone){
+  const letters=shuffle(w.w.replace(/[^A-Za-z]/g,'').split(''));
+  app.innerHTML=`${sessionHeader()}<div class="card center"><h2>✏️ 拼拼看</h2>
+  <p class="muted">聽發音，想一想「${esc(w.zh)}」怎麼拼。字母提示：${esc(letters.join(' '))}</p>
+  <button class="primary listen" id="listen">🔊 聽發音</button>
+  <p><input class="spell-input" id="spell" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="在這裡拼字"></p>
+  <div class="feedback" id="fb"></div>
+  <div class="row"><button id="hint">給我提示</button><button class="green" id="check">檢查</button></div></div>`;
+  document.getElementById('listen').onclick=()=>speak(w.w); setTimeout(()=>speak(w.w),300);
+  let hints=0;
+  document.getElementById('hint').onclick=()=>{ hints++; const clean=w.w.replace(/[^A-Za-z]/g,'');
+    document.getElementById('fb').textContent=hints===1?`第一個字母是 ${clean[0]}`:`開頭是 ${clean.slice(0,Math.min(3,clean.length))}…`; speak(w.w,0.55); };
+  let attempts=0;
+  document.getElementById('check').onclick=async()=>{
+    const val=document.getElementById('spell').value.trim().toLowerCase();
+    const ok=val===w.w.toLowerCase();
+    if(!ok&&attempts<2){
+      attempts++; speak(w.w,attempts===1?0.85:0.55);
+      const clean=w.w.replace(/[^A-Za-z]/g,'');
+      document.getElementById('fb').innerHTML=attempts===1
+        ? '<span class="bad">先聽完整單字聲音，再拼一次。</span>'
+        : `<span class="bad">字母提示：開頭是 ${esc(clean.slice(0,Math.min(3,clean.length)))}…</span>`;
+      return;
+    }
+    document.getElementById('fb').innerHTML=ok?'<span class="good">拼對了！⭐</span>':`<span class="bad">正確拼法是 ${esc(w.w)}，會安排再複習。</span>`;
+    await markAnswer(w,ok&&attempts===0,'spell');
+    setTimeout(()=>onDone(ok),1200);
+  };
+}
+function sentenceTask(w,onDone){
+  const blank=w.sentence.replace(new RegExp(w.w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),'____');
+  const opts=optionsFor(w,'w');
+  app.innerHTML=`${sessionHeader()}<div class="card center"><h2>💬 句子填空</h2>
+  <p style="font-size:24px">${esc(blank===w.sentence?w.sentence+' (____)':blank)}</p>
+  <p class="muted">${esc(w.sz)}</p>
+  <div class="options">${opts.map(o=>`<button data-opt="${o.id}">${esc(o.label)}</button>`).join('')}</div>
+  <div class="feedback" id="fb"></div></div>`;
+  let attempts=0;
+  app.querySelectorAll('[data-opt]').forEach(b=>b.onclick=async()=>{
+    const ok=Number(b.dataset.opt)===w.id;
+    if(!ok&&attempts<2){
+      attempts++; b.disabled=true; b.classList.add('wrong'); speak(w.w,0.7);
+      document.getElementById('fb').innerHTML=attempts===1?'<span class="bad">先聽目標單字聲音，再想一次。</span>':`<span class="bad">字母提示：開頭是 ${esc(w.w.slice(0,Math.min(2,w.w.length)))}…</span>`;
+      return;
+    }
+    app.querySelectorAll('[data-opt]').forEach(x=>{x.disabled=true;if(Number(x.dataset.opt)===w.id)x.classList.add('correct');});
+    if(!ok)b.classList.add('wrong');
+    document.getElementById('fb').innerHTML=ok?'<span class="good">答對了！⭐</span>':`<span class="bad">正確答案是 ${esc(w.w)}，會安排再複習。</span>`;
+    speak(w.sentence);
+    await markAnswer(w,ok&&attempts===0,'sentence');
+    setTimeout(()=>onDone(ok),1300);
+  });
+}
+function renderTask(){
+  const task=session.tasks[session.index]; const w=byId.get(task.id);
+  if(task.type==='diagnose'){
+    choiceTask(w,{title:'🔎 快速盤點',prompt:'先聽聲音，你認得這個字嗎？答案先不攤開。',kind:'meaning',onDone:async ok=>{
+      if(ok){
+        spellTask(w,async spellOk=>{
+          const r=await ensureRec(session.child,w.id);
+          r.status=spellOk?'known':'pending'; r.due=today(spellOk?7:1); await saveRec(r);
+          if(spellOk){ toast('已會，不完整重教，排入之後確認'); nextTask(); }
+          else { toast('認得意思但拼字待確認，只補拼字弱點'); revealCard(w,{nextLabel:'補好了，下一個',onNext:nextTask}); }
+        });
+      }else{
+        const r=await ensureRec(session.child,w.id); r.status='learning'; await saveRec(r);
+        revealCard(w,{nextLabel:'學好了，下一個',onNext:nextTask});
+      }
+    }});
+  }else if(task.type==='learn'){
+    choiceTask(w,{title:'👂 先聽、先猜',prompt:'聽完整發音，猜猜看是什麼意思。',kind:'meaning',onDone:()=>{
+      revealCard(w,{nextLabel:'來拼拼看',onNext:()=>spellTask(w,()=>sentenceTask(w,nextTask))});
+    }});
+  }else{
+    const mode=(w.id+new Date().getDate())%4;
+    if(mode===0)choiceTask(w,{title:'🔁 複習：聽音選意',prompt:'聽聲音，選出正確意思。',kind:'meaning',onDone:nextTask});
+    else if(mode===1)choiceTask(w,{title:'🔁 複習：聽音選字',prompt:'聽聲音，選出正確單字。',field:'w',kind:'listen',onDone:nextTask});
+    else if(mode===2)spellTask(w,nextTask);
+    else sentenceTask(w,nextTask);
+  }
+}
+
+// Map
+function renderMap(){
+  const child=settings.child, st=childStats(child), group=currentSeriesGroup(child);
+  app.innerHTML=`<h2>🗺️ 系列地圖（${esc(settings.names[child])}）</h2>
+  <div class="card"><div class="progress-line"><span>已跑過 ${st.seen}／${st.total}</span><span>真正記住 ${st.mastered}</span></div>
+  <div class="bar"><i style="width:${st.seen/st.total*100}%"></i></div>
+  <p class="muted">三種主分類：拼讀規律、構詞結構、語意應用。同一個字可有次要系列標籤，但正式資料與進度只一份，不重複計新字。</p>
+  <p><b>目前系列：</b>${group?esc(group.title):'全部系列已跑過'}</p>
+  <div class="row"><input id="search" placeholder="搜尋英文或中文"><select id="filter">
+    <option value="all">全部單字</option><option value="seen">已跑過</option><option value="unseen">還沒跑到</option><option value="due">到期複習</option><option value="weak">需要補強</option>
+  </select></div></div>
+  <div id="series-summary"></div>
+  <h3 id="word-heading">單字清單</h3><div class="word-list" id="word-list"></div>
+  <p class="center"><button id="more">顯示更多</button></p>`;
+  let limit=200, selectedSeries='';
+  const ordered=SERIES_ORDER.map(id=>byId.get(id)).filter(Boolean);
+  const draw=()=>{
+    const q=document.getElementById('search').value.trim().toLowerCase();
+    const f=document.getElementById('filter').value;
+    const list=ordered.filter(w=>{
+      const r=rec(child,w.id);
+      if(selectedSeries&&meta(w).primary!==selectedSeries)return false;
+      if(q&&!w.w.toLowerCase().includes(q)&&!w.zh.includes(q))return false;
+      if(f==='seen'&&!(r&&r.seen>0))return false;
+      if(f==='unseen'&&r&&r.seen>0)return false;
+      if(f==='due'&&!(r&&r.due&&r.due<=today()))return false;
+      if(f==='weak'&&!(r&&r.wrong>r.correct))return false;
+      return true;
+    });
+    document.getElementById('word-heading').textContent=selectedSeries?('系列單字：'+seriesById.get(selectedSeries).title):'單字清單（依系列順序）';
+    document.getElementById('word-list').innerHTML=list.slice(0,limit).map(w=>{
+      const r=rec(child,w.id); const cls=r&&r.due&&r.due<=today()?'due':(r&&r.seen>0?'done':'');
+      return `<button class="${cls}" data-word="${w.id}"><b>${esc(w.w)}</b><br><span class="small muted">${esc(w.zh)}・${esc(stateLabel(r))}</span></button>`;
+    }).join('')||'<p class="muted">找不到符合的單字。</p>';
+    document.getElementById('more').style.display=list.length>limit?'':'none';
+    app.querySelectorAll('[data-word]').forEach(b=>b.onclick=()=>showWord(Number(b.dataset.word)));
+  };
+  const cats=['拼讀規律','構詞結構','語意應用'];
+  document.getElementById('series-summary').innerHTML=cats.map(cat=>{
+    const list=SERIES.filter(x=>x.category===cat);
+    return `<details class="card" ${cat==='拼讀規律'?'open':''}><summary><b>${cat}</b>（${list.length} 個系列）</summary>
+    <div class="series-grid">${list.map(x=>{const pr=seriesProgress(child,x);const cur=group&&group.series.some(g=>g.id===x.id);
+      return `<button class="series-btn ${cur?'current':''}" data-series="${x.id}"><b>${esc(x.id)} ${esc(x.title)}</b><br><span class="small muted">${esc(x.phase)}・${pr.seen}／${pr.total} 已跑過${cur?'・目前系列':''}</span><span class="bar mini"><i style="width:${pr.total?pr.seen/pr.total*100:0}%"></i></span></button>`;}).join('')}</div></details>`;
+  }).join('');
+  app.querySelectorAll('[data-series]').forEach(b=>b.onclick=()=>{selectedSeries=selectedSeries===b.dataset.series?'':b.dataset.series;limit=200;draw();document.getElementById('word-heading').scrollIntoView({behavior:'smooth'});});
+  document.getElementById('search').oninput=()=>{limit=200;draw();};
+  document.getElementById('filter').onchange=()=>{limit=200;draw();};
+  document.getElementById('more').onclick=()=>{limit+=400;draw();};
+  draw();
+}
+async function showWord(id){
+  const w=byId.get(id); const child=settings.child; const r=rec(child,id);
+  const recHtml=await recordingHtml(child,w);
+  app.innerHTML=`<button class="ghost" data-nav="map">← 回地圖</button>
+  <div class="card center"><span class="tag">${esc(meta(w).category)}</span><span class="tag">${esc(primarySeries(w)?primarySeries(w).title:'系列待確認')}</span><span class="tag">主題：${esc(w.theme)}</span><span class="tag">${['','核心字','挑戰字','認識字'][w.level]}</span><span class="tag">${esc(w.pos)}</span>
+  ${framesHtml(w)}<h2>${esc(w.zh)}</h2><p>${esc(ruleNote(w))}</p><p class="small muted">拆解類型：${esc(meta(w).splitType)}・教材狀態：${esc(meta(w).reviewStatus)}${meta(w).secondaryTemplates.length?'・次要標籤：'+esc(meta(w).secondaryTemplates.map(id=>templateById.get(id)?templateById.get(id).title:id).join('、')):''}</p>
+  ${w.assoc?`<p>🧩 ${esc(w.assoc)}</p>`:''}
+  <p><b>搭配：</b>${esc(w.phrase)}</p><p><b>日常句：</b>${esc(w.sentence)}<br><span class="muted">${esc(w.sz)}</span></p>
+  <div class="row"><button class="primary" id="say">🔊 聽完整單字</button><button id="say-sent">🔊 聽句子</button></div>
+  <p class="muted small">${r&&r.seen?`狀態：${esc(stateLabel(r))}（${esc(r.status)}）・答對 ${r.correct}・答錯 ${r.wrong}・下次複習 ${esc(r.due||'-')}`:'還沒學到這個字'}</p></div>
+  ${recHtml}`;
+  bindNav();
+  document.getElementById('say').onclick=()=>speak(w.w);
+  document.getElementById('say-sent').onclick=()=>speak(w.sentence);
+  bindRecording(w);
+}
+
+// Parent
+function renderParent(){
+  const rows=['grade1','grade3'].map(c=>{const s=childStats(c);return `<div class="card"><h3>${esc(settings.names[c])}</h3>
+    <div class="stats"><div class="stat"><b>${s.seen}</b>已跑過</div><div class="stat"><b>${s.mastered}</b>真正記住</div>
+    <div class="stat"><b>${s.due}</b>到期複習</div><div class="stat"><b>${s.weak}</b>需要補強</div></div></div>`;}).join('');
+  app.innerHTML=`<h2>👨‍👩‍👧 家長區</h2>${rows}
+  <div class="card"><h3>孩子名字</h3>
+    <p><input id="name1" value="${esc(settings.names.grade1)}"></p>
+    <p><input id="name3" value="${esc(settings.names.grade3)}"></p>
+    <button class="primary" id="save-names">儲存名字</button></div>
+  <div class="card"><h3>備份與週報</h3>
+    <p class="muted">匯出檔包含兩位孩子的進度與答題紀錄，不含錄音。把檔案傳給 Muse，就能整理每週學習報表。上次備份：${settings.lastBackup?esc(settings.lastBackup.slice(0,10)):'尚未備份'}</p>
+    <div class="row"><button class="green" id="export">⬇ 匯出學習紀錄</button>
+    <label class="ghost" style="border-radius:16px;padding:14px;text-align:center;font-weight:700;cursor:pointer">⬆ 匯入備份<input type="file" id="import" accept="application/json" hidden></label></div></div>
+  <div class="card"><h3>資料管理</h3>
+    <div class="row"><button class="danger" id="clear-rec">清除全部錄音</button>
+    <button class="danger" id="reset">重置全部進度</button></div>
+    <p class="muted small">重置前請先匯出備份。錄音與進度只存在這台裝置，清除瀏覽器資料或換裝置前務必備份進度；錄音預設不進備份檔。</p></div>
+  <div class="card"><h3>字庫說明</h3>
+    <p>來源清單共 2,027 項目，去重後為 ${WORDS.length} 個學習單位，分成 ${SERIES.length} 個系列。系列採規則分類＋指定字抽查，未宣稱逐字人工校對；不確定拆解標待確認。發現錯誤可回報修正。舊版遊戲保留在 <a href="legacy-v1.2.html">legacy-v1.2.html</a>。</p></div>`;
+  document.getElementById('save-names').onclick=()=>{
+    settings.names.grade1=document.getElementById('name1').value.trim()||'小一孩子';
+    settings.names.grade3=document.getElementById('name3').value.trim()||'小三孩子';
+    saveSettings(); toast('名字已儲存'); renderParent();
+  };
+  document.getElementById('export').onclick=exportData;
+  document.getElementById('import').onchange=importData;
+  document.getElementById('clear-rec').onclick=async()=>{
+    if(!confirm('確定清除這台裝置上的全部錄音嗎？進度不會受影響。'))return;
+    await idb('recordings','readwrite',s=>s.clear()); toast('錄音已清除');
+  };
+  document.getElementById('reset').onclick=async()=>{
+    const ans=prompt('重置會刪除兩位孩子全部進度。確定請輸入「重置」：');
+    if(ans!=='重置'){toast('已取消');return;}
+    await idb('progress','readwrite',s=>s.clear()); progress.clear(); toast('進度已重置'); renderParent();
+  };
+}
+async function exportData(){
+  const all=await idb('progress','readonly',s=>s.getAll());
+  const data={app:'phonics-adventure',version:3,seriesVersion:1,exportedAt:new Date().toISOString(),settings:{names:settings.names},progress:all};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='phonics-progress-'+today()+'.json'; a.click(); URL.revokeObjectURL(a.href);
+  settings.lastBackup=new Date().toISOString(); saveSettings(); toast('學習紀錄已匯出（不含錄音）'); renderParent();
+}
+async function importData(e){
+  const file=e.target.files[0]; if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    if(data.app!=='phonics-adventure'||!Array.isArray(data.progress))throw new Error('format');
+    if(!confirm('匯入會覆蓋目前進度，確定嗎？'))return;
+    await idb('progress','readwrite',s=>s.clear());
+    for(const raw of data.progress){
+      const r=Object.assign(blankRec(raw.child,raw.id),raw);
+      r.key=key(r.child,r.id); r.correctDays=Array.isArray(r.correctDays)?r.correctDays:[]; r.errors=r.errors||{};
+      await idb('progress','readwrite',s=>s.put(r));
+    }
+    if(data.settings&&data.settings.names)settings.names=data.settings.names;
+    saveSettings(); await loadProgress(); toast('備份匯入完成'); renderParent();
+  }catch{ toast('匯入失敗：檔案格式不正確'); }
+}
+
+function bindNav(){
+  document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{
+    const v=b.dataset.nav; session=null;
+    if(v==='home')renderHome(); else if(v==='map')renderMap(); else if(v==='parent')renderParent();
+    window.scrollTo(0,0);
+  });
+}
+async function init(){
+  bindNav();
+  try{ db=await openDb(); await loadProgress(); }
+  catch{ app.innerHTML='<div class="card"><h2>無法開啟本機儲存</h2><p>請確認瀏覽器沒有封鎖網站資料，再重新整理。</p></div>'; return; }
+  renderHome();
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+}
+init();

@@ -1,5 +1,13 @@
 # Changelog
 
+## V3.0.0 — 2026-12-31
+- Minimal revision into a series-based vocabulary trainer; original complete V2 preserved separately before revision.
+- 2,022 learning units (from 2,027 source items after de-duplication) classified into ordered series across phonics, morphology, and semantic application; secondary tags do not duplicate progress.
+- First series: short-a basic CVC (cat, hat, map, bag, fan, jam, cap, man, sad, bat).
+- Daily training targets 60-70% current series and 30-40% mixed old-series review; grade 1 adds 3-5 new words, grade 3 adds 5-8 with known/unstable/new/pending diagnosis.
+- Hint ladder (sound, then letters), learning-state labels, special-pronunciation and decomposition-type labels.
+- Recordings remain on-device only in IndexedDB; JSON export/import retained and old v2 backups migrate on import. Legacy V1.2 preserved.
+
 ## Backup snapshot — 2026-11-17
 - Recorded local inventory: website V0.1–V0.6 and V0.8; no V0.7 found.
 - Recorded knowledge-base archives V0.1–V0.3; no V0.4 archive found.
@@ -11,3 +19,9 @@
 
 ## V0.8
 - Latest numbered standalone HTML artifact found locally; includes an associated QA report. Static-only QA; not fully browser-tested.
+## V2.0.0 — 2026-12-31
+- Complete GitHub Pages edition: 2,022 learning units (from a 2,027-item source list after de-duplication).
+- Two child profiles on one learning map; grade-3 fast diagnostic (known / unstable / new / pending).
+- Daily tasks, spaced repetition, listen-first flow, phonics frames, spelling and sentence fill-in.
+- Per-word latest recording (max 5s) stored on-device in IndexedDB; JSON export/import without recordings.
+- PWA manifest and offline cache. Legacy V1.2 preserved as `legacy-v1.2.html`.

@@ -1,15 +1,37 @@
-# Phonics Adventure
+# 背單字系列訓練器
 
-> Backup inventory snapshot: 2026-11-17 (Asia/Taipei). This repository was empty when first inspected during this backup task.
+給國小孩子使用的免費英文單字訓練網站，部署於 GitHub Pages。核心不是闖關遊戲，而是先拆解、一次學一個系列，再混合舊系列回想。
 
-## Verified local artifacts
-- Latest numbered website artifact found: V0.8.
-- User-specified baseline V0.6 is preserved separately.
-- Website HTML artifacts found: V0.1–V0.6 and V0.8; V0.7 was not found.
-- Knowledge-base ZIPs found: V0.1–V0.3; V0.4 ZIP was not found.
-- V0.6 and V0.8 are standalone HTML files with no external src/href references detected. Their inline JavaScript passed `node --check` during this audit.
+## 系列架構
 
-## Testing limits
-Static syntax checks are not equivalent to Microsoft Edge functional testing. No full question-by-question pedagogical review, child usability test, or professional audio validation is claimed.
+- 來源清單共 2,027 項目，去重後 2,022 個學習單位，全部收錄並分入系列。
+- 三種主分類：拼讀規律、構詞結構、語意應用。同一個字可有次要系列標籤，但正式資料與進度只一份，不重複計新字。
+- 順序：拼讀基礎（短母音 CVC、sh/ch/th/ck、同韻字族、子音連綴）→ 母音拼讀（magic e、母音組合分批、r-controlled、oo/ou 等）→ 字詞結構（複合字、-s/-es/-ed/-ing、un-/re-、-er/-ful/-less/-ly）→ 進階（不發音字母、軟硬 c/g、-tion/-sion/-ment、主題抽象易混深化）。
+- 第一個系列是「短母音 a：基本 CVC」：cat、hat、map、bag、fan、jam、cap、man、sad、bat。生活主題從第一系列就透過搭配與日常句融入。
+- 系列分類採規則分類＋指定字抽查，不是逐字人工校對；不確定拆解標「待確認」，真拆解／記憶聯想／不可硬拆分開標示。
 
-See `CHANGELOG.md` and `docs/HANDOVER.md` for the inventory and next steps. Source HTML versions are not yet committed in this initial documentation commit.
+## 每日訓練
+
+- 入口：選孩子 → 目前系列與進度 → 今日系列訓練；可查看完整系列地圖。
+- 今日約 60–70% 目前系列、30–40% 舊系列跨系列混合複習，依到期複習量調整；沒有舊字時先全做目前系列。漏練不補債。
+- 小一每次新增 3–5 字；小三每次新增 5–8 字。小三先盤點已會／不穩／新字／待確認：已會不完整重教，直接進應用與複習；不穩只補弱點。
+- 流程：先聽先想 → 拼讀字框 → 意思 → 拼字 → 日常句 → 混合回想 → 間隔複習。答錯先給聲音提示、再給字母提示，不立刻公布答案。
+- 學習狀態區分：看過不熟、認意思不會拼、會拼但聽辨不穩、會讀會拼懂意思、延遲複習仍能想起。
+
+## 發音、錄音與資料
+
+- 完整單字發音使用裝置內建語音，不播孤立音素。黃框是字母組合，粉紅框是特殊發音，刪除線是不發音字母。
+- 中文意思、詞性、程度、主題、固定搭配、日常句與中文翻譯、主要規律、拆解類型、特殊音提示與教材校對狀態均保留。
+- 錄音：每位孩子每字只保留最新一段、最長 5 秒，存在裝置 IndexedDB，可重播與標準發音比較，家長可一鍵清除。錄音只存裝置，不會上傳。
+- 進度存在裝置 IndexedDB，兩位孩子個別保存、不互相覆蓋。家長可匯出不含錄音的 JSON 學習紀錄做備份與每週報表，也可匯入還原；舊版 v2 備份可匯入並自動補齊欄位。
+- PWA：可加入主畫面，支援離線快取。無帳號、無付費服務、無外部 CDN、無伺服器同步。
+
+## 隱私與字庫說明
+
+孩子進度與錄音只存在使用裝置的瀏覽器，不會上傳到 GitHub。清除瀏覽器資料或換裝置前，請先在家長區匯出進度備份；錄音預設不包含在備份檔。
+
+字庫內容經批次產生、程式化完整性檢查與系列抽查，未宣稱逐字人工校對。發現錯誤歡迎回報修正。
+
+## 舊版
+
+舊版 Phonics Learning V1.2 保留於 `legacy-v1.2.html`。
