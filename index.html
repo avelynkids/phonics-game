@@ -13,10 +13,13 @@
 <body>
 <header class="topbar">
   <button class="brand" data-nav="home" aria-label="回首頁">🌈 背單字系列訓練器</button>
-  <nav>
-    <button data-nav="home">首頁</button>
-    <button data-nav="map">系列地圖</button>
-    <button data-nav="parent">家長區</button>
+  <nav aria-label="主要選單">
+    <label class="sr-only" for="nav-select">選擇頁面</label>
+    <select id="nav-select" class="nav-select" aria-label="選擇頁面">
+      <option value="home">🏠 首頁</option>
+      <option value="map">🗺️ 系列地圖</option>
+      <option value="parent">👨‍👩‍👧 家長區</option>
+    </select>
   </nav>
 </header>
 <main id="app" aria-live="polite"></main>

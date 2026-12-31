@@ -14,10 +14,20 @@ let db = null;
 let settings = loadSettings();
 let progress = new Map(); // key child:id
 let session = null;
+let currentView = 'home';
 
 function loadSettings(){
-  try { return Object.assign({child:'grade1',names:{grade1:'小一孩子',grade3:'小三孩子'},lastBackup:null}, JSON.parse(localStorage.getItem('pa-settings')||'{}')); }
-  catch { return {child:'grade1',names:{grade1:'小一孩子',grade3:'小三孩子'},lastBackup:null}; }
+  // Internal profile keys are kept for progress compatibility; the UI no longer distinguishes by grade.
+  const defaults={child:'grade1',names:{grade1:'孩子 1',grade3:'孩子 2'},lastBackup:null};
+  try {
+    const saved=JSON.parse(localStorage.getItem('pa-settings')||'{}');
+    const settings=Object.assign({},defaults,saved);
+    settings.names=Object.assign({},defaults.names,saved.names||{});
+    if(settings.names.grade1==='小一孩子')settings.names.grade1='孩子 1';
+    if(settings.names.grade3==='小三孩子')settings.names.grade3='孩子 2';
+    if(!['grade1','grade3'].includes(settings.child))settings.child='grade1';
+    return settings;
+  } catch { return defaults; }
 }
 function saveSettings(){ localStorage.setItem('pa-settings', JSON.stringify(settings)); }
 function today(offset=0){ const d=new Date(); d.setDate(d.getDate()+offset); return d.toISOString().slice(0,10); }
@@ -59,12 +69,26 @@ function blankRec(child,id){ return {key:key(child,id),child,id,status:'unseen',
 async function ensureRec(child,id){ let r=rec(child,id); if(!r){r=blankRec(child,id); await saveRec(r);} return r; }
 
 function childStats(child){
-  let seen=0,mastered=0,due=0,known=0,weak=0;
+  let seen=0,mastered=0,due=0,known=0,weak=0,correct=0,wrong=0;
   for(const w of WORDS){ const r=rec(child,w.id); if(!r) continue;
     if(r.seen>0)seen++; if(r.status==='mastered')mastered++; if(r.status==='known')known++;
     if(r.due&&r.due<=today()&&r.seen>0)due++; if(r.wrong>r.correct&&r.seen>0)weak++;
+    correct+=r.correct||0; wrong+=r.wrong||0;
   }
-  return {seen,mastered,due,known,weak,total:WORDS.length};
+  const answered=correct+wrong;
+  return {seen,mastered,due,known,weak,correct,wrong,accuracy:answered?correct/answered:null,total:WORDS.length};
+}
+function adaptiveNewCount(child,dueCount){
+  const st=childStats(child);
+  let n=5;
+  if(st.seen<20)n=4; // Start by learning this child's own pace.
+  else if(st.accuracy!==null&&st.accuracy>=0.85&&st.weak<=3)n=7;
+  else if(st.accuracy!==null&&st.accuracy>=0.75)n=6;
+  else if(st.accuracy!==null&&st.accuracy<0.6)n=3;
+  else if(st.accuracy!==null&&st.accuracy<0.7)n=4;
+  if(dueCount>=12)n=Math.min(n,3); else if(dueCount>=8)n=Math.min(n,4);
+  if(st.weak>=8)n=Math.min(n,3); else if(st.weak>=5)n=Math.min(n,4);
+  return Math.max(3,Math.min(7,n));
 }
 function nextUnseen(child,n){
   const out=[];
@@ -88,10 +112,6 @@ function currentSeriesGroup(child){
     const hasUnseen=first.wordIds.some(id=>{const r=rec(child,id);return !r||r.seen===0;});
     if(!hasUnseen) continue;
     const group=[first];
-    // Grade 3 learns a 12-20 word series: pair two adjacent chunks of the same template when possible.
-    if(child==='grade3' && first.wordIds.length<12 && SERIES[i+1] && SERIES[i+1].templateId===first.templateId){
-      group.push(SERIES[i+1]);
-    }
     const wordIds=group.flatMap(x=>x.wordIds);
     return {series:group,wordIds,title:group.map(x=>x.title).join('＋'),category:first.category,phase:first.phase,rule:first.rule,templateId:first.templateId};
   }
@@ -187,14 +207,16 @@ async function playMine(child,id){
 // Views
 const app=document.getElementById('app');
 function renderHome(){
+  currentView='home';
   const child=settings.child, st=childStats(child);
   app.innerHTML=`
   <section class="hero"><div style="font-size:64px">🌈</div><h1>背單字系列訓練器</h1>
   <p>一次學一個系列：先拆解、先聽先想，再拼字、懂意思、放進日常句。</p></section>
-  <div class="grid">
-    ${['grade1','grade3'].map(c=>{const s=childStats(c);return `<button class="child card ${settings.child===c?'selected':''}" data-child="${c}">
-      ${c==='grade1'?'🐣':'🦊'} ${esc(settings.names[c])}<br>
-      <span class="small muted">已跑過 ${s.seen}／${s.total} ・ 真正記住 ${s.mastered} ・ 今天到期複習 ${s.due}</span></button>`;}).join('')}
+  <div class="card select-card">
+    <label class="field-label" for="child-select">選擇孩子</label>
+    <select id="child-select" class="clean-select" aria-label="選擇孩子">
+      ${['grade1','grade3'].map(c=>{const s=childStats(c);return `<option value="${c}" ${settings.child===c?'selected':''}>${c==='grade1'?'🌱':'⭐'} ${esc(settings.names[c])}（已跑過 ${s.seen}／${s.total}・到期複習 ${s.due}）</option>`;}).join('')}
+    </select>
   </div>
   ${(()=>{const g=currentSeriesGroup(child); if(!g)return '<div class="card center"><h2>全部系列已跑過</h2><p class="muted">之後以到期複習與混合回想鞏固。</p></div>';
     const seen=g.wordIds.filter(id=>{const r=rec(child,id);return r&&r.seen>0;}).length;
@@ -202,30 +224,32 @@ function renderHome(){
     <h2>目前系列：${esc(g.title)}</h2><p>${esc(g.rule)}</p>
     <div class="progress-line"><span>系列進度</span><span>${seen}／${g.wordIds.length} 字</span></div>
     <div class="bar"><i style="width:${g.wordIds.length?seen/g.wordIds.length*100:0}%"></i></div>
-    <p class="muted small">${child==='grade1'?'小一每次新增 3–5 字，一個系列拆多次完成。':'小三每次新增 5–8 字，先盤點已會／不穩／新字／待確認。'}今日約 60–70% 目前系列、30–40% 舊系列混合；沒有舊字時先全做目前系列。</p>
-    <button class="ghost big" data-nav="map">查看系列地圖</button></div>`;})()}
+    <p class="muted small">不分年級，依自己的進度學習。這一輪建議新增 ${adaptiveNewCount(child,st.due)} 字，系統會依答對狀況、到期複習與弱字自動調整。今日約 60–70% 目前系列、30–40% 舊系列混合；沒有舊字時先全做目前系列。</p>
+    </div>`;})()}
   <div class="card">
     <div class="progress-line"><span>已跑過</span><span>${st.seen}／${st.total}</span></div>
     <div class="bar"><i style="width:${st.total?st.seen/st.total*100:0}%"></i></div>
     <div class="progress-line" style="margin-top:12px"><span>已真正記住</span><span>${st.mastered}</span></div>
     <div class="bar"><i style="width:${st.total?st.mastered/st.total*100:0}%"></i></div>
     <button class="primary big" id="start-today">▶ 開始今日系列訓練</button>
-    <p class="muted center">漏練不補債。${child==='grade3'?'小三已會的不完整重教，直接進應用與複習。':'小一慢慢學，一次一小步。'}</p>
+    <p class="muted center">漏練不補債。已經會的字不完整重教，會直接進應用與複習；還不穩的只補弱點。</p>
   </div>
-  <div class="stats">
-    <div class="stat"><b>${st.due}</b>到期複習</div>
-    <div class="stat"><b>${st.known}</b>盤點已會</div>
-    <div class="stat"><b>${st.weak}</b>需要補強</div>
-    <div class="stat"><b>${st.total-st.seen}</b>還沒跑到</div>
-  </div>`;
-  app.querySelectorAll('[data-child]').forEach(b=>b.onclick=()=>{settings.child=b.dataset.child;saveSettings();renderHome();});
+  <details class="card stats-details"><summary>查看詳細進度</summary>
+    <div class="stats">
+      <div class="stat"><b>${st.due}</b>到期複習</div>
+      <div class="stat"><b>${st.known}</b>已確認會了</div>
+      <div class="stat"><b>${st.weak}</b>需要補強</div>
+      <div class="stat"><b>${st.total-st.seen}</b>還沒跑到</div>
+    </div>
+  </details>`;
+  document.getElementById('child-select').onchange=e=>{settings.child=e.target.value;saveSettings();renderHome();};
   document.getElementById('start-today').onclick=startSession; bindNav();
 }
 
 function buildSession(child){
   const group=currentSeriesGroup(child);
   const dueAll=dueWords(child,999);
-  let newCount = child==='grade1' ? (dueAll.length>=8?3:4) : (dueAll.length>=10?5:7);
+  let newCount = adaptiveNewCount(child,dueAll.length);
   const freshIds=group ? group.wordIds.filter(id=>{const r=rec(child,id);return !r||r.seen===0;}) : [];
   const fresh=freshIds.slice(0,newCount).map(id=>byId.get(id)).filter(Boolean);
   newCount=fresh.length;
@@ -238,7 +262,7 @@ function buildSession(child){
     .sort((a,b)=>String(rec(child,a.id).due||'9999').localeCompare(String(rec(child,b.id).due||'9999')));
   const reviews=[...oldDue,...oldSeen].slice(0,reviewTarget);
   const tasks=[];
-  const newTasks=fresh.map(w=>({id:w.id,type:child==='grade3'?'diagnose':'learn',seriesId:meta(w).primary}));
+  const newTasks=fresh.map(w=>({id:w.id,type:'learn',seriesId:meta(w).primary}));
   const reviewTasks=reviews.map(w=>({id:w.id,type:'review',seriesId:meta(w).primary}));
   // Interleave so old series are mixed in, not saved as a predictable block.
   let ni=0,ri=0;
@@ -251,7 +275,7 @@ function buildSession(child){
 }
 function startSession(){
   session=buildSession(settings.child);
-  if(!session.tasks.length){ app.innerHTML=`<div class="card center"><h2>🎉 今天的任務完成了</h2><p>沒有到期的複習，也已經跑完整張地圖。休息一下，明天再來。</p><button class="primary" data-nav="home">回首頁</button></div>`; bindNav(); return; }
+  if(!session.tasks.length){ app.innerHTML=`<div class="card center"><h2>🎉 今天的任務完成了</h2><p>沒有到期的複習，也已經跑完整張地圖。休息一下，明天再來。</p><button class="primary big" data-nav="map">查看系列地圖</button><button class="ghost big" data-nav="home">回首頁</button></div>`; bindNav(); return; }
   renderTask();
 }
 function optionsFor(w,field='zh'){
@@ -281,11 +305,29 @@ async function markAnswer(w,ok,kind){
 }
 function nextTask(){ session.index++; if(session.index>=session.tasks.length)renderDone(); else renderTask(); }
 function renderDone(){
+  currentView='home';
   const mins=Math.max(1,Math.round((Date.now()-session.startedAt)/60000));
-  app.innerHTML=`<div class="card center"><div style="font-size:72px">🏆</div><h2>今日任務完成！</h2>
+  app.innerHTML=`<div class="card center"><div style="font-size:72px">🏆</div><h2>這一輪完成！</h2>
   <p>答對 ${session.correct}／${session.answered} 題，約 ${mins} 分鐘。</p>
-  <p class="muted">答錯的字會在對的時間回來，不用今天硬背。</p>
-  <button class="primary big" data-nav="home">回首頁</button></div>`; bindNav();
+  <p class="muted">想繼續的話，可以直接學下一個單字，不用回首頁。答錯的字會在對的時間回來，不用今天硬背。</p>
+  <button class="green big" id="continue-next">繼續學下一個單字 →</button>
+  <button class="ghost big" data-nav="home">回首頁</button></div>`;
+  document.getElementById('continue-next').onclick=startSession;
+  bindNav(); window.scrollTo(0,0);
+}
+function renderWordComplete(w){
+  currentView='home';
+  const hasNext=!!session && session.index+1<session.tasks.length;
+  app.innerHTML=`${sessionHeader()}<div class="card center word-complete">
+    <div style="font-size:64px">✅</div><h2>這個單字學完了</h2>
+    ${framesHtml(w)}
+    <p style="font-size:22px"><b>${esc(w.w)}</b>・${esc(w.zh)}</p>
+    <p class="muted">${hasNext?'準備好就直接學下一個，不用回首頁。':'這一輪做完了，可以直接繼續下一個單字。'}</p>
+    <button class="green big" id="next-word">${hasNext?'下一個單字 →':'繼續學下一個單字 →'}</button>
+    <button class="ghost big" data-nav="home">回首頁</button>
+  </div>`;
+  document.getElementById('next-word').onclick=()=>{ if(hasNext)nextTask(); else startSession(); };
+  bindNav(); window.scrollTo(0,0);
 }
 function choiceTask(w,{title,prompt,field='zh',kind='meaning',onDone}){
   const opts=optionsFor(w,field);
@@ -309,7 +351,7 @@ function choiceTask(w,{title,prompt,field='zh',kind='meaning',onDone}){
     if(!ok)b.classList.add('wrong');
     document.getElementById('fb').innerHTML=ok?'<span class="good">答對了！⭐</span>':`<span class="bad">正確答案是 ${esc(field==='zh'?w.zh:w.w)}，這個字會再回來複習。</span>`;
     await markAnswer(w,ok&&attempts===0,kind);
-    setTimeout(()=>onDone(ok),1100);
+    setTimeout(()=>onDone(ok,attempts),1100);
   });
 }
 async function revealCard(w,{nextLabel='下一步',onNext}){
@@ -398,55 +440,62 @@ function sentenceTask(w,onDone){
 }
 function renderTask(){
   const task=session.tasks[session.index]; const w=byId.get(task.id);
-  if(task.type==='diagnose'){
-    choiceTask(w,{title:'🔎 快速盤點',prompt:'先聽聲音，你認得這個字嗎？答案先不攤開。',kind:'meaning',onDone:async ok=>{
-      if(ok){
+  if(task.type==='learn'){
+    choiceTask(w,{title:'👂 先聽、先想',prompt:'聽完整發音，先想想看是什麼意思。已經會的字會快速確認，不完整重教。',kind:'meaning',onDone:async (ok,attempts)=>{
+      if(ok&&attempts===0){
         spellTask(w,async spellOk=>{
           const r=await ensureRec(session.child,w.id);
           r.status=spellOk?'known':'pending'; r.due=today(spellOk?7:1); await saveRec(r);
-          if(spellOk){ toast('已會，不完整重教，排入之後確認'); nextTask(); }
-          else { toast('認得意思但拼字待確認，只補拼字弱點'); revealCard(w,{nextLabel:'補好了，下一個',onNext:nextTask}); }
+          if(spellOk){ toast('已會，不完整重教，排入之後確認'); renderWordComplete(w); }
+          else { toast('認得意思但拼字待確認，只補拼字弱點'); revealCard(w,{nextLabel:'補好了，來用在句子裡',onNext:()=>sentenceTask(w,()=>renderWordComplete(w))}); }
         });
       }else{
         const r=await ensureRec(session.child,w.id); r.status='learning'; await saveRec(r);
-        revealCard(w,{nextLabel:'學好了，下一個',onNext:nextTask});
+        revealCard(w,{nextLabel:'來拼拼看',onNext:()=>spellTask(w,()=>sentenceTask(w,()=>renderWordComplete(w)))});
       }
-    }});
-  }else if(task.type==='learn'){
-    choiceTask(w,{title:'👂 先聽、先猜',prompt:'聽完整發音，猜猜看是什麼意思。',kind:'meaning',onDone:()=>{
-      revealCard(w,{nextLabel:'來拼拼看',onNext:()=>spellTask(w,()=>sentenceTask(w,nextTask))});
     }});
   }else{
     const mode=(w.id+new Date().getDate())%4;
-    if(mode===0)choiceTask(w,{title:'🔁 複習：聽音選意',prompt:'聽聲音，選出正確意思。',kind:'meaning',onDone:nextTask});
-    else if(mode===1)choiceTask(w,{title:'🔁 複習：聽音選字',prompt:'聽聲音，選出正確單字。',field:'w',kind:'listen',onDone:nextTask});
-    else if(mode===2)spellTask(w,nextTask);
-    else sentenceTask(w,nextTask);
+    if(mode===0)choiceTask(w,{title:'🔁 複習：聽音選意',prompt:'聽聲音，選出正確意思。',kind:'meaning',onDone:()=>renderWordComplete(w)});
+    else if(mode===1)choiceTask(w,{title:'🔁 複習：聽音選字',prompt:'聽聲音，選出正確單字。',field:'w',kind:'listen',onDone:()=>renderWordComplete(w)});
+    else if(mode===2)spellTask(w,()=>renderWordComplete(w));
+    else sentenceTask(w,()=>renderWordComplete(w));
   }
 }
 
 // Map
 function renderMap(){
+  currentView='map';
   const child=settings.child, st=childStats(child), group=currentSeriesGroup(child);
+  const cats=['拼讀規律','構詞結構','語意應用'];
+  let selectedCategory=group?group.category:'拼讀規律';
+  let selectedSeries=group&&group.series.length?group.series[0].id:'';
+  let limit=60;
+  const ordered=SERIES_ORDER.map(id=>byId.get(id)).filter(Boolean);
   app.innerHTML=`<h2>🗺️ 系列地圖（${esc(settings.names[child])}）</h2>
   <div class="card"><div class="progress-line"><span>已跑過 ${st.seen}／${st.total}</span><span>真正記住 ${st.mastered}</span></div>
   <div class="bar"><i style="width:${st.seen/st.total*100}%"></i></div>
-  <p class="muted">三種主分類：拼讀規律、構詞結構、語意應用。同一個字可有次要系列標籤，但正式資料與進度只一份，不重複計新字。</p>
+  <p class="muted">用下拉選單選分類與系列，畫面保持整齊。同一個字可有次要系列標籤，但正式資料與進度只一份，不重複計新字。</p>
   <p><b>目前系列：</b>${group?esc(group.title):'全部系列已跑過'}</p>
-  <div class="row"><input id="search" placeholder="搜尋英文或中文"><select id="filter">
-    <option value="all">全部單字</option><option value="seen">已跑過</option><option value="unseen">還沒跑到</option><option value="due">到期複習</option><option value="weak">需要補強</option>
-  </select></div></div>
-  <div id="series-summary"></div>
+  <div class="row"><input id="search" placeholder="搜尋英文或中文" aria-label="搜尋英文或中文"><select id="filter" aria-label="篩選單字狀態">
+    <option value="all">全部狀態</option><option value="seen">已跑過</option><option value="unseen">還沒跑到</option><option value="due">到期複習</option><option value="weak">需要補強</option>
+  </select></div>
+  <div class="map-selects">
+    <div><label class="field-label" for="category-select">系列分類</label>
+    <select id="category-select" class="clean-select" aria-label="選擇系列分類">${cats.map(cat=>`<option value="${cat}" ${cat===selectedCategory?'selected':''}>${cat}</option>`).join('')}</select></div>
+    <div><label class="field-label" for="series-select">選擇系列</label>
+    <select id="series-select" class="clean-select" aria-label="選擇系列"></select></div>
+  </div>
+  <p class="muted small" id="series-info"></p></div>
   <h3 id="word-heading">單字清單</h3><div class="word-list" id="word-list"></div>
   <p class="center"><button id="more">顯示更多</button></p>`;
-  let limit=200, selectedSeries='';
-  const ordered=SERIES_ORDER.map(id=>byId.get(id)).filter(Boolean);
   const draw=()=>{
     const q=document.getElementById('search').value.trim().toLowerCase();
     const f=document.getElementById('filter').value;
     const list=ordered.filter(w=>{
       const r=rec(child,w.id);
       if(selectedSeries&&meta(w).primary!==selectedSeries)return false;
+      if(!selectedSeries&&meta(w).category!==selectedCategory)return false;
       if(q&&!w.w.toLowerCase().includes(q)&&!w.zh.includes(q))return false;
       if(f==='seen'&&!(r&&r.seen>0))return false;
       if(f==='unseen'&&r&&r.seen>0)return false;
@@ -454,7 +503,9 @@ function renderMap(){
       if(f==='weak'&&!(r&&r.wrong>r.correct))return false;
       return true;
     });
-    document.getElementById('word-heading').textContent=selectedSeries?('系列單字：'+seriesById.get(selectedSeries).title):'單字清單（依系列順序）';
+    const selected=selectedSeries?seriesById.get(selectedSeries):null;
+    document.getElementById('word-heading').textContent=selected?('系列單字：'+selected.title):(selectedCategory+'：全部系列單字');
+    document.getElementById('series-info').textContent=selected?`${selected.phase}・${seriesProgress(child,selected).seen}／${seriesProgress(child,selected).total} 已跑過${group&&group.series.some(g=>g.id===selected.id)?'・目前系列':''}`:'目前顯示這個分類的全部系列，可再用上方下拉選單縮小到單一系列。';
     document.getElementById('word-list').innerHTML=list.slice(0,limit).map(w=>{
       const r=rec(child,w.id); const cls=r&&r.due&&r.due<=today()?'due':(r&&r.seen>0?'done':'');
       return `<button class="${cls}" data-word="${w.id}"><b>${esc(w.w)}</b><br><span class="small muted">${esc(w.zh)}・${esc(stateLabel(r))}</span></button>`;
@@ -462,20 +513,25 @@ function renderMap(){
     document.getElementById('more').style.display=list.length>limit?'':'none';
     app.querySelectorAll('[data-word]').forEach(b=>b.onclick=()=>showWord(Number(b.dataset.word)));
   };
-  const cats=['拼讀規律','構詞結構','語意應用'];
-  document.getElementById('series-summary').innerHTML=cats.map(cat=>{
-    const list=SERIES.filter(x=>x.category===cat);
-    return `<details class="card" ${cat==='拼讀規律'?'open':''}><summary><b>${cat}</b>（${list.length} 個系列）</summary>
-    <div class="series-grid">${list.map(x=>{const pr=seriesProgress(child,x);const cur=group&&group.series.some(g=>g.id===x.id);
-      return `<button class="series-btn ${cur?'current':''}" data-series="${x.id}"><b>${esc(x.id)} ${esc(x.title)}</b><br><span class="small muted">${esc(x.phase)}・${pr.seen}／${pr.total} 已跑過${cur?'・目前系列':''}</span><span class="bar mini"><i style="width:${pr.total?pr.seen/pr.total*100:0}%"></i></span></button>`;}).join('')}</div></details>`;
-  }).join('');
-  app.querySelectorAll('[data-series]').forEach(b=>b.onclick=()=>{selectedSeries=selectedSeries===b.dataset.series?'':b.dataset.series;limit=200;draw();document.getElementById('word-heading').scrollIntoView({behavior:'smooth'});});
-  document.getElementById('search').oninput=()=>{limit=200;draw();};
-  document.getElementById('filter').onchange=()=>{limit=200;draw();};
-  document.getElementById('more').onclick=()=>{limit+=400;draw();};
+  const fillSeriesOptions=()=>{
+    const list=SERIES.filter(x=>x.category===selectedCategory);
+    if(selectedSeries&&!list.some(x=>x.id===selectedSeries))selectedSeries='';
+    document.getElementById('series-select').innerHTML=`<option value="">全部系列</option>`+list.map(x=>{
+      const pr=seriesProgress(child,x); const cur=group&&group.series.some(g=>g.id===x.id);
+      return `<option value="${x.id}" ${x.id===selectedSeries?'selected':''}>${esc(x.id)} ${esc(x.title)}（${pr.seen}／${pr.total}${cur?'・目前':''}）</option>`;
+    }).join('');
+  };
+  fillSeriesOptions();
+  document.getElementById('category-select').onchange=e=>{selectedCategory=e.target.value;selectedSeries='';limit=60;fillSeriesOptions();draw();};
+  document.getElementById('series-select').onchange=e=>{selectedSeries=e.target.value;limit=60;draw();};
+  document.getElementById('search').oninput=()=>{limit=60;draw();};
+  document.getElementById('filter').onchange=()=>{limit=60;draw();};
+  document.getElementById('more').onclick=()=>{limit+=120;draw();};
+  bindNav();
   draw();
 }
 async function showWord(id){
+  currentView='map';
   const w=byId.get(id); const child=settings.child; const r=rec(child,id);
   const recHtml=await recordingHtml(child,w);
   app.innerHTML=`<button class="ghost" data-nav="map">← 回地圖</button>
@@ -485,22 +541,28 @@ async function showWord(id){
   <p><b>搭配：</b>${esc(w.phrase)}</p><p><b>日常句：</b>${esc(w.sentence)}<br><span class="muted">${esc(w.sz)}</span></p>
   <div class="row"><button class="primary" id="say">🔊 聽完整單字</button><button id="say-sent">🔊 聽句子</button></div>
   <p class="muted small">${r&&r.seen?`狀態：${esc(stateLabel(r))}（${esc(r.status)}）・答對 ${r.correct}・答錯 ${r.wrong}・下次複習 ${esc(r.due||'-')}`:'還沒學到這個字'}</p></div>
-  ${recHtml}`;
+  ${recHtml}
+  ${(()=>{const pos=SERIES_ORDER.indexOf(id);const prevId=pos>0?SERIES_ORDER[pos-1]:null;const nextId=pos>=0&&pos<SERIES_ORDER.length-1?SERIES_ORDER[pos+1]:null;return `<div class="row"><button class="ghost" id="prev-word" ${prevId?'':'disabled'}>← 上一個單字</button><button class="green" id="next-word-detail" ${nextId?'':'disabled'}>${nextId?'下一個單字 →':'已經是最後一個字'}</button></div>`;})()}`;
   bindNav();
   document.getElementById('say').onclick=()=>speak(w.w);
   document.getElementById('say-sent').onclick=()=>speak(w.sentence);
+  const pos=SERIES_ORDER.indexOf(id);
+  const prevBtn=document.getElementById('prev-word'); if(prevBtn&&pos>0)prevBtn.onclick=()=>showWord(SERIES_ORDER[pos-1]);
+  const nextBtn=document.getElementById('next-word-detail'); if(nextBtn&&pos>=0&&pos<SERIES_ORDER.length-1)nextBtn.onclick=()=>showWord(SERIES_ORDER[pos+1]);
   bindRecording(w);
+  window.scrollTo(0,0);
 }
 
 // Parent
 function renderParent(){
+  currentView='parent';
   const rows=['grade1','grade3'].map(c=>{const s=childStats(c);return `<div class="card"><h3>${esc(settings.names[c])}</h3>
     <div class="stats"><div class="stat"><b>${s.seen}</b>已跑過</div><div class="stat"><b>${s.mastered}</b>真正記住</div>
     <div class="stat"><b>${s.due}</b>到期複習</div><div class="stat"><b>${s.weak}</b>需要補強</div></div></div>`;}).join('');
   app.innerHTML=`<h2>👨‍👩‍👧 家長區</h2>${rows}
   <div class="card"><h3>孩子名字</h3>
-    <p><input id="name1" value="${esc(settings.names.grade1)}"></p>
-    <p><input id="name3" value="${esc(settings.names.grade3)}"></p>
+    <p><label class="field-label" for="name1">孩子 1 名字</label><input id="name1" value="${esc(settings.names.grade1)}"></p>
+    <p><label class="field-label" for="name3">孩子 2 名字</label><input id="name3" value="${esc(settings.names.grade3)}"></p>
     <button class="primary" id="save-names">儲存名字</button></div>
   <div class="card"><h3>備份與週報</h3>
     <p class="muted">匯出檔包含兩位孩子的進度與答題紀錄，不含錄音。把檔案傳給 Muse，就能整理每週學習報表。上次備份：${settings.lastBackup?esc(settings.lastBackup.slice(0,10)):'尚未備份'}</p>
@@ -513,8 +575,8 @@ function renderParent(){
   <div class="card"><h3>字庫說明</h3>
     <p>來源清單共 2,027 項目，去重後為 ${WORDS.length} 個學習單位，分成 ${SERIES.length} 個系列。系列採規則分類＋指定字抽查，未宣稱逐字人工校對；不確定拆解標待確認。發現錯誤可回報修正。舊版遊戲保留在 <a href="legacy-v1.2.html">legacy-v1.2.html</a>。</p></div>`;
   document.getElementById('save-names').onclick=()=>{
-    settings.names.grade1=document.getElementById('name1').value.trim()||'小一孩子';
-    settings.names.grade3=document.getElementById('name3').value.trim()||'小三孩子';
+    settings.names.grade1=document.getElementById('name1').value.trim()||'孩子 1';
+    settings.names.grade3=document.getElementById('name3').value.trim()||'孩子 2';
     saveSettings(); toast('名字已儲存'); renderParent();
   };
   document.getElementById('export').onclick=exportData;
@@ -554,12 +616,16 @@ async function importData(e){
   }catch{ toast('匯入失敗：檔案格式不正確'); }
 }
 
+function navigate(v){
+  session=null; currentView=v;
+  if(v==='home')renderHome(); else if(v==='map')renderMap(); else if(v==='parent')renderParent();
+  const sel=document.getElementById('nav-select'); if(sel)sel.value=currentView;
+  window.scrollTo(0,0);
+}
 function bindNav(){
-  document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{
-    const v=b.dataset.nav; session=null;
-    if(v==='home')renderHome(); else if(v==='map')renderMap(); else if(v==='parent')renderParent();
-    window.scrollTo(0,0);
-  });
+  document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>navigate(b.dataset.nav));
+  const sel=document.getElementById('nav-select');
+  if(sel){ sel.value=currentView; sel.onchange=()=>navigate(sel.value); }
 }
 async function init(){
   bindNav();

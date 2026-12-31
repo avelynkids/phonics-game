@@ -1,5 +1,11 @@
 # Changelog
 
+## V3.1.0 — 2026-12-31
+- Cleaner interface: page navigation, child selection, and series category/series selection now use dropdowns; detailed home stats are collapsed.
+- After finishing a word, a clear “下一個單字” button continues directly to the next word instead of returning home; word detail pages also have previous/next word buttons.
+- End-of-round screen can continue directly to the next word.
+- No grade distinction: each child learns at their own pace, with new-word count adapted from accuracy, due reviews, and weak words; known words fast-forward for everyone.
+
 ## V3.0.0 — 2026-12-31
 - Minimal revision into a series-based vocabulary trainer; original complete V2 preserved separately before revision.
 - 2,022 learning units (from 2,027 source items after de-duplication) classified into ordered series across phonics, morphology, and semantic application; secondary tags do not duplicate progress.
