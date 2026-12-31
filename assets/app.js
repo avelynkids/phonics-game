@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION='V3.5.0';
+const APP_VERSION='V3.5.1';
 const PLAYER_IDS=['grade1','grade3','player3','player4'];
 const PLAYER_ICONS={grade1:'🌱',grade3:'⭐',player3:'🚀',player4:'🎯'};
 const WORDS = window.WORDS || [];
@@ -349,7 +349,7 @@ function renderHome(){
     <select id="child-select" class="clean-select" aria-label="選擇挑戰者">
       ${settings.players.map(c=>{const s=childStats(c);return `<option value="${c}" ${settings.child===c?'selected':''}>${PLAYER_ICONS[c]} ${esc(settings.names[c])}（已跑過 ${s.seen}／${s.total}・到期複習 ${s.due}）</option>`;}).join('')}
     </select>
-    ${settings.players.length<4?'<button class="ghost big" id="add-player">＋ 新增挑戰者</button>':'<p class="muted center small">已達最多 4 位挑戰者</p>'}
+
   </div>
   ${(()=>{const g=currentSeriesGroup(child); if(!g)return '<div class="card center"><h2>全部系列已跑過</h2><p class="muted">之後以到期複習與混合回想鞏固。</p></div>';
     const seen=g.wordIds.filter(id=>{const r=rec(child,id);return r&&r.seen>0;}).length;
@@ -376,7 +376,6 @@ function renderHome(){
     </div>
   </details>`;
   document.getElementById('child-select').onchange=e=>{settings.child=e.target.value;saveSettings();renderHome();};
-  const addBtn=document.getElementById('add-player'); if(addBtn)addBtn.onclick=()=>{ if(addPlayer())renderHome(); };
   document.getElementById('start-today').onclick=startSession; bindNav();
 }
 
