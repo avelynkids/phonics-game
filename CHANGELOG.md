@@ -1,5 +1,9 @@
 # Changelog
 
+## V3.4.1 — 2026-12-31
+
+- 修正提示直接顯示答案：拼字頁不再列出全部字母，答錯與提示不再顯示開頭字母串，句子填空在無法挖空時不再顯示完整例句；提示改為先聽聲音，拼字提示最多只給第一個字母。
+
 ## V3.4.0 — 2026-12-31
 - Added Chinese text-to-speech for each word's Chinese meaning and example-sentence translation using the device zh-TW voice, alongside English word, collocation, and sentence playback. Chinese playback appears only after the answer is revealed.
 - Removed backend labels and generic frame-legend explanations from learner-facing word pages.

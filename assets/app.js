@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION='V3.4.0';
+const APP_VERSION='V3.4.1';
 const WORDS = window.WORDS || [];
 const SERIES = window.SERIES || [];
 const SERIES_TEMPLATES = window.SERIES_TEMPLATES || [];
@@ -471,7 +471,7 @@ function choiceTask(w,{title,prompt,field='zh',kind='meaning',onDone}){
       attempts++; b.disabled=true; b.classList.add('wrong'); speak(w.w,attempts===1?0.85:0.55);
       document.getElementById('fb').innerHTML=attempts===1
         ? '<span class="bad">先聽聲音提示，再想一次。</span>'
-        : `<span class="bad">字母提示：開頭是 ${esc(w.w.slice(0,Math.min(2,w.w.length)))}…，再選一次。</span>`;
+        : '<span class="bad">再慢慢聽一次，想想剛才的聲音，再選一次。</span>';
       return;
     }
     app.querySelectorAll('[data-opt]').forEach(x=>{x.disabled=true; if(Number(x.dataset.opt)===w.id)x.classList.add('correct');});
@@ -519,9 +519,8 @@ function bindRecording(w){
 }
 function renderTaskRefresh(w){ if(session)renderTask(); else showWord(w.id); }
 function spellTask(w,onDone){
-  const letters=shuffle(w.w.replace(/[^A-Za-z]/g,'').split(''));
   app.innerHTML=`${sessionHeader()}<div class="card center"><h2>✏️ 拼拼看</h2>
-  <p class="muted">聽發音，想一想「${esc(w.zh)}」怎麼拼。字母提示：${esc(letters.join(' '))}</p>
+  <p class="muted">聽發音，想一想「${esc(w.zh)}」怎麼拼。</p>
   <button class="primary listen" id="listen">🔊 聽發音</button>
   <p><input class="spell-input" id="spell" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="在這裡拼字"></p>
   <div class="feedback" id="fb"></div>
@@ -529,7 +528,7 @@ function spellTask(w,onDone){
   document.getElementById('listen').onclick=()=>speak(w.w); setTimeout(()=>speak(w.w),300);
   let hints=0;
   document.getElementById('hint').onclick=()=>{ hints++; const clean=w.w.replace(/[^A-Za-z]/g,'');
-    document.getElementById('fb').textContent=hints===1?`第一個字母是 ${clean[0]}`:`開頭是 ${clean.slice(0,Math.min(3,clean.length))}…`; speak(w.w,0.55); };
+    document.getElementById('fb').textContent=hints===1?'先慢慢聽一次，想想每個聲音。':`只給一個小提示：第一個字母是 ${clean[0]}`; speak(w.w,0.55); };
   let attempts=0;
   document.getElementById('check').onclick=async()=>{
     const val=document.getElementById('spell').value.trim().toLowerCase();
@@ -539,7 +538,7 @@ function spellTask(w,onDone){
       const clean=w.w.replace(/[^A-Za-z]/g,'');
       document.getElementById('fb').innerHTML=attempts===1
         ? '<span class="bad">先聽完整單字聲音，再拼一次。</span>'
-        : `<span class="bad">字母提示：開頭是 ${esc(clean.slice(0,Math.min(3,clean.length)))}…</span>`;
+        : '<span class="bad">再慢慢聽一次，想想聲音的順序，再拼一次。</span>';
       return;
     }
     document.getElementById('fb').innerHTML=ok?'<span class="good">拼對了！⭐</span>':`<span class="bad">正確拼法是 ${esc(w.w)}，會安排再複習。</span>`;
@@ -551,7 +550,7 @@ function sentenceTask(w,onDone){
   const blankTarget=w.w.replace(/\(s\)$/,''); const blank=w.sentence.replace(new RegExp(blankTarget.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),'____');
   const opts=optionsFor(w,'w');
   app.innerHTML=`${sessionHeader()}<div class="card center"><h2>💬 句子填空</h2>
-  <p style="font-size:24px">${esc(blank===w.sentence?w.sentence+' (____)':blank)}</p>
+  <p style="font-size:24px">${esc(blank===w.sentence?'____':blank)}</p>
   <p class="muted">${esc(w.sz)}</p>
   <div class="options">${opts.map(o=>`<button data-opt="${o.id}">${esc(o.label)}</button>`).join('')}</div>
   <div class="feedback" id="fb"></div></div>`;
@@ -560,7 +559,7 @@ function sentenceTask(w,onDone){
     const ok=Number(b.dataset.opt)===w.id;
     if(!ok&&attempts<2){
       attempts++; b.disabled=true; b.classList.add('wrong'); speak(w.w,0.7);
-      document.getElementById('fb').innerHTML=attempts===1?'<span class="bad">先聽目標單字聲音，再想一次。</span>':`<span class="bad">字母提示：開頭是 ${esc(w.w.slice(0,Math.min(2,w.w.length)))}…</span>`;
+      document.getElementById('fb').innerHTML=attempts===1?'<span class="bad">先聽目標單字聲音，再想一次。</span>':'<span class="bad">再慢慢聽一次，想想句子裡少了哪個字。</span>';
       return;
     }
     app.querySelectorAll('[data-opt]').forEach(x=>{x.disabled=true;if(Number(x.dataset.opt)===w.id)x.classList.add('correct');});
