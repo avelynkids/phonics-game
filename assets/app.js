@@ -1,5 +1,7 @@
 'use strict';
-const APP_VERSION='V3.4.1';
+const APP_VERSION='V3.5.0';
+const PLAYER_IDS=['grade1','grade3','player3','player4'];
+const PLAYER_ICONS={grade1:'🌱',grade3:'⭐',player3:'🚀',player4:'🎯'};
 const WORDS = window.WORDS || [];
 const SERIES = window.SERIES || [];
 const SERIES_TEMPLATES = window.SERIES_TEMPLATES || [];
@@ -19,18 +21,26 @@ let currentView = 'home';
 
 function loadSettings(){
   // Internal profile keys are kept for progress compatibility; the UI no longer distinguishes by grade.
-  const defaults={child:'grade1',names:{grade1:'孩子 1',grade3:'孩子 2'},lastBackup:null};
+  const defaults={child:'grade1',players:['grade1'],names:{grade1:'挑戰者 1',grade3:'挑戰者 2',player3:'挑戰者 3',player4:'挑戰者 4'},lastBackup:null};
   try {
     const saved=JSON.parse(localStorage.getItem('pa-settings')||'{}');
     const settings=Object.assign({},defaults,saved);
     settings.names=Object.assign({},defaults.names,saved.names||{});
-    if(settings.names.grade1==='小一孩子')settings.names.grade1='孩子 1';
-    if(settings.names.grade3==='小三孩子')settings.names.grade3='孩子 2';
-    if(!['grade1','grade3'].includes(settings.child))settings.child='grade1';
+    if(['小一孩子','孩子 1'].includes(settings.names.grade1))settings.names.grade1='挑戰者 1';
+    if(['小三孩子','孩子 2'].includes(settings.names.grade3))settings.names.grade3='挑戰者 2';
+    settings.players=Array.isArray(saved.players)?[...new Set(saved.players.filter(id=>PLAYER_IDS.includes(id)))].slice(0,4):['grade1'];
+    if(!settings.players.length)settings.players=['grade1'];
+    if(!settings.players.includes(settings.child))settings.child=settings.players[0];
     return settings;
   } catch { return defaults; }
 }
 function saveSettings(){ localStorage.setItem('pa-settings', JSON.stringify(settings)); }
+function addPlayer(){
+  const next=PLAYER_IDS.find(id=>!settings.players.includes(id));
+  if(!next){ toast('最多 4 位挑戰者'); return false; }
+  settings.players.push(next); settings.child=next; saveSettings();
+  toast('已新增'+settings.names[next]); return true;
+}
 function today(offset=0){ const d=new Date(); d.setDate(d.getDate()+offset); return d.toISOString().slice(0,10); }
 function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2600); }
@@ -335,10 +345,11 @@ function renderHome(){
   <section class="hero"><div style="font-size:64px">🌈</div><h1>背單字系列訓練器</h1>
   <p>一次學一個系列：先拆解、先聽先想，再拼字、懂意思、放進日常句。</p><p class="muted small">${APP_VERSION}</p></section>
   <div class="card select-card">
-    <label class="field-label" for="child-select">選擇孩子</label>
-    <select id="child-select" class="clean-select" aria-label="選擇孩子">
-      ${['grade1','grade3'].map(c=>{const s=childStats(c);return `<option value="${c}" ${settings.child===c?'selected':''}>${c==='grade1'?'🌱':'⭐'} ${esc(settings.names[c])}（已跑過 ${s.seen}／${s.total}・到期複習 ${s.due}）</option>`;}).join('')}
+    <label class="field-label" for="child-select">選擇挑戰者（${settings.players.length}／4 位）</label>
+    <select id="child-select" class="clean-select" aria-label="選擇挑戰者">
+      ${settings.players.map(c=>{const s=childStats(c);return `<option value="${c}" ${settings.child===c?'selected':''}>${PLAYER_ICONS[c]} ${esc(settings.names[c])}（已跑過 ${s.seen}／${s.total}・到期複習 ${s.due}）</option>`;}).join('')}
     </select>
+    ${settings.players.length<4?'<button class="ghost big" id="add-player">＋ 新增挑戰者</button>':'<p class="muted center small">已達最多 4 位挑戰者</p>'}
   </div>
   ${(()=>{const g=currentSeriesGroup(child); if(!g)return '<div class="card center"><h2>全部系列已跑過</h2><p class="muted">之後以到期複習與混合回想鞏固。</p></div>';
     const seen=g.wordIds.filter(id=>{const r=rec(child,id);return r&&r.seen>0;}).length;
@@ -365,6 +376,7 @@ function renderHome(){
     </div>
   </details>`;
   document.getElementById('child-select').onchange=e=>{settings.child=e.target.value;saveSettings();renderHome();};
+  const addBtn=document.getElementById('add-player'); if(addBtn)addBtn.onclick=()=>{ if(addPlayer())renderHome(); };
   document.getElementById('start-today').onclick=startSession; bindNav();
 }
 
@@ -693,16 +705,15 @@ async function showWord(id){
 // Parent
 function renderParent(){
   currentView='parent';
-  const rows=['grade1','grade3'].map(c=>{const s=childStats(c);return `<div class="card"><h3>${esc(settings.names[c])}</h3>
+  const rows=settings.players.map(c=>{const s=childStats(c);return `<div class="card"><h3>${esc(settings.names[c])}</h3>
     <div class="stats"><div class="stat"><b>${s.seen}</b>已跑過</div><div class="stat"><b>${s.mastered}</b>真正記住</div>
     <div class="stat"><b>${s.due}</b>到期複習</div><div class="stat"><b>${s.weak}</b>需要補強</div></div></div>`;}).join('');
   app.innerHTML=`<h2>👨‍👩‍👧 家長區</h2>${rows}
-  <div class="card"><h3>孩子名字</h3>
-    <p><label class="field-label" for="name1">孩子 1 名字</label><input id="name1" value="${esc(settings.names.grade1)}"></p>
-    <p><label class="field-label" for="name3">孩子 2 名字</label><input id="name3" value="${esc(settings.names.grade3)}"></p>
-    <button class="primary" id="save-names">儲存名字</button></div>
+  <div class="card"><h3>挑戰者名字（${settings.players.length}／4 位）</h3>
+    ${settings.players.map((c,i)=>`<p><label class="field-label" for="name-${c}">挑戰者 ${i+1} 名字</label><input id="name-${c}" value="${esc(settings.names[c])}"></p>`).join('')}
+    <div class="row"><button class="primary" id="save-names">儲存名字</button>${settings.players.length<4?'<button class="ghost" id="add-player-parent">＋ 新增挑戰者</button>':''}</div></div>
   <div class="card"><h3>備份與週報</h3>
-    <p class="muted">匯出檔包含兩位孩子的進度與答題紀錄，不含錄音。把檔案傳給 Muse，就能整理每週學習報表。上次備份：${settings.lastBackup?esc(settings.lastBackup.slice(0,10)):'尚未備份'}</p>
+    <p class="muted">匯出檔包含所有挑戰者的進度與答題紀錄，不含錄音。把檔案傳給 Muse，就能整理每週學習報表。上次備份：${settings.lastBackup?esc(settings.lastBackup.slice(0,10)):'尚未備份'}</p>
     <div class="row"><button class="green" id="export">⬇ 匯出學習紀錄</button>
     <label class="ghost" style="border-radius:16px;padding:14px;text-align:center;font-weight:700;cursor:pointer">⬆ 匯入備份<input type="file" id="import" accept="application/json" hidden></label></div></div>
   <div class="card"><h3>資料管理</h3>
@@ -712,10 +723,10 @@ function renderParent(){
   <div class="card"><h3>字庫說明</h3>
     <p>${APP_VERSION}。來源清單共 2,027 項目，去重後為 ${WORDS.length} 個學習單位，分成 ${SERIES.length} 個系列。舊版遊戲保留在 <a href="legacy-v1.2.html">legacy-v1.2.html</a>。</p></div>`;
   document.getElementById('save-names').onclick=()=>{
-    settings.names.grade1=document.getElementById('name1').value.trim()||'孩子 1';
-    settings.names.grade3=document.getElementById('name3').value.trim()||'孩子 2';
+    settings.players.forEach((c,i)=>{ settings.names[c]=document.getElementById('name-'+c).value.trim()||('挑戰者 '+(i+1)); });
     saveSettings(); toast('名字已儲存'); renderParent();
   };
+  const addParentBtn=document.getElementById('add-player-parent'); if(addParentBtn)addParentBtn.onclick=()=>{ if(addPlayer())renderParent(); };
   document.getElementById('export').onclick=exportData;
   document.getElementById('import').onchange=importData;
   document.getElementById('clear-rec').onclick=async()=>{
@@ -723,14 +734,14 @@ function renderParent(){
     await idb('recordings','readwrite',s=>s.clear()); toast('錄音已清除');
   };
   document.getElementById('reset').onclick=async()=>{
-    const ans=prompt('重置會刪除兩位孩子全部進度。確定請輸入「重置」：');
+    const ans=prompt('重置會刪除全部挑戰者進度。確定請輸入「重置」：');
     if(ans!=='重置'){toast('已取消');return;}
     await idb('progress','readwrite',s=>s.clear()); progress.clear(); toast('進度已重置'); renderParent();
   };
 }
 async function exportData(){
   const all=await idb('progress','readonly',s=>s.getAll());
-  const data={app:'phonics-adventure',version:3,seriesVersion:1,exportedAt:new Date().toISOString(),settings:{names:settings.names},progress:all};
+  const data={app:'phonics-adventure',version:3,seriesVersion:1,exportedAt:new Date().toISOString(),settings:{names:settings.names,players:settings.players},progress:all};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download='phonics-progress-'+today()+'.json'; a.click(); URL.revokeObjectURL(a.href);
@@ -748,7 +759,11 @@ async function importData(e){
       r.key=key(r.child,r.id); r.correctDays=Array.isArray(r.correctDays)?r.correctDays:[]; r.errors=r.errors||{};
       await idb('progress','readwrite',s=>s.put(r));
     }
-    if(data.settings&&data.settings.names)settings.names=data.settings.names;
+    if(data.settings&&data.settings.names)settings.names=Object.assign({},settings.names,data.settings.names);
+    if(data.settings&&Array.isArray(data.settings.players))settings.players=[...new Set(data.settings.players.filter(id=>PLAYER_IDS.includes(id)))].slice(0,4);
+    for(const raw of data.progress){ if(PLAYER_IDS.includes(raw.child)&&!settings.players.includes(raw.child)&&settings.players.length<4)settings.players.push(raw.child); }
+    if(!settings.players.length)settings.players=['grade1'];
+    if(!settings.players.includes(settings.child))settings.child=settings.players[0];
     saveSettings(); await loadProgress(); toast('備份匯入完成'); renderParent();
   }catch{ toast('匯入失敗：檔案格式不正確'); }
 }
@@ -766,7 +781,11 @@ function bindNav(){
 }
 async function init(){
   bindNav();
-  try{ db=await openDb(); await loadProgress(); }
+  try{ db=await openDb(); await loadProgress();
+    let migrated=false;
+    for(const r of progress.values()){ if(PLAYER_IDS.includes(r.child)&&!settings.players.includes(r.child)&&settings.players.length<4){settings.players.push(r.child);migrated=true;} }
+    if(migrated)saveSettings();
+  }
   catch{ app.innerHTML='<div class="card"><h2>無法開啟本機儲存</h2><p>請確認瀏覽器沒有封鎖網站資料，再重新整理。</p></div>'; return; }
   renderHome();
   if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
