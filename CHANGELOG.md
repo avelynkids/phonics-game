@@ -1,5 +1,8 @@
 # Changelog
 
+## V3.3.2 — 2026-12-31
+- Removed shadowing practice and upload-audio fallback per user request; in-page recording, replay, and delete remain.
+
 ## V3.3.1 — 2026-12-31
 - Removed shadowing practice per user request; recording and upload-audio fallback remain.
 
